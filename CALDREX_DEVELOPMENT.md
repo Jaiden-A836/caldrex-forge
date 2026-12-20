@@ -43,10 +43,14 @@ The command prints `4` and returns exit status zero. Missing or unknown entries 
 
 The graphical example uses explicit startup, update, rendering and shutdown functions, plus typed keyboard and pointer events. The engine coordinates frames and owns the rendering viewport, canvas and canvas item. The application draws through the runtime context and exits when Escape is pressed or its window closes. Pointer state is available in the application context.
 
-The graphical example uses the temporary bootstrap configuration in `examples/native-graphics/project.godot`. An editor build can run it with `--forge-run graphics-demo --path examples/native-graphics`; the test harness also supports export templates by placing the executable next to the bootstrap configuration.
+The graphical example declares its native startup configuration in code. Run `--forge-run graphics-demo` from an empty application directory. Both editor and template builds can start the example directly without requiring a project file or copying the executable.
 
 ```sh
 python3 tests/forge_native_runtime.py bin/godot.macos.template_debug.arm64
 ```
 
-The macOS headless test verified eight CLI behaviors and a five-frame graphical lifecycle ending in `Caldrex Forge graphics: shutdown after 5 frames`. The original scene smoke test also passed after the CLI change. A visible graphical window and real input have not been verified locally. The desktop editor CI jobs now run the native runtime tests. The graphical path still uses the original engine startup to initialize retained subsystems, including legacy scene registration. Removal of the remaining scene dependencies is ongoing.
+The macOS headless test verified eight CLI behaviors and a five-frame graphical lifecycle ending in `Caldrex Forge graphics: shutdown after 5 frames`. The original scene smoke test also passed after the CLI change. A visible graphical window and real input have not been verified locally. The desktop editor CI jobs now run the native runtime tests. The graphical path now initializes retained subsystems without registering SceneTree, Node, PackedScene, GDScript, or editor classes. It still links the original engine and uses some legacy initialization infrastructure. Removal of the remaining scene dependencies is ongoing.
+
+## Desktop CI verification
+
+The first development-branch CI run completed on macOS and Windows, with native runtime tests passing on those platforms and two Linux sanitizer configurations. Linux ThreadSanitizer found a lock-order issue in SDL/DBus joystick initialization. Native keyboard and pointer applications now omit joystick initialization. A separate Linux Mono build exhausted the shell argument limit when archiving godot-cpp object files due to the longer fork checkout path. The CI action now builds the external library from a shorter runner-managed path. Both fixes require confirmation on the next cross-platform run.
