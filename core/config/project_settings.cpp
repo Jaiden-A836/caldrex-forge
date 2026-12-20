@@ -901,6 +901,29 @@ Error ProjectSettings::setup(const String &p_path, const String &p_main_pack, bo
 	bool use_hidden_directory = GLOBAL_GET("application/config/use_hidden_project_data_directory");
 	project_data_dir_name = (use_hidden_directory ? "." : "") + PROJECT_DATA_DIR_NAME_SUFFIX;
 
+	_configure_compression();
+
+	load_scene_groups_cache();
+
+	project_loaded = err == OK;
+	return err;
+}
+
+Error ProjectSettings::setup_native(const String &p_path) {
+	Ref<DirAccess> directory = DirAccess::create(DirAccess::ACCESS_FILESYSTEM);
+	ERR_FAIL_COND_V(directory.is_null(), ERR_CANT_CREATE);
+	Error err = directory->change_dir(p_path);
+	if (err != OK) {
+		return err;
+	}
+	resource_path = directory->get_current_dir().replace_char('\\', '/');
+	project_data_dir_name = ".forge";
+	_configure_compression();
+	project_loaded = true;
+	return OK;
+}
+
+void ProjectSettings::_configure_compression() {
 	// Using GLOBAL_GET on every block for compressing can be slow, so assigning here.
 	Compression::zstd_long_distance_matching = GLOBAL_GET("compression/formats/zstd/long_distance_matching");
 	Compression::zstd_level = GLOBAL_GET("compression/formats/zstd/compression_level");
@@ -909,11 +932,6 @@ Error ProjectSettings::setup(const String &p_path, const String &p_main_pack, bo
 	Compression::zlib_level = GLOBAL_GET("compression/formats/zlib/compression_level");
 
 	Compression::gzip_level = GLOBAL_GET("compression/formats/gzip/compression_level");
-
-	load_scene_groups_cache();
-
-	project_loaded = err == OK;
-	return err;
 }
 
 bool ProjectSettings::has_setting(const String &p_var) const {

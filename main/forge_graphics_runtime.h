@@ -31,9 +31,11 @@
 #pragma once
 
 class MainLoop;
+class ProjectSettings;
 
 namespace Forge {
 
+void configure_native_graphics(ProjectSettings &p_settings);
 MainLoop *create_native_graphics_loop();
 
 } // namespace Forge

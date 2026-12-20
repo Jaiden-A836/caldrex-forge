@@ -30,6 +30,7 @@
 
 #include "forge_graphics_runtime.h"
 
+#include "core/config/project_settings.h"
 #include "core/input/input_event.h"
 #include "core/object/callable_mp.h"
 #include "core/os/main_loop.h"
@@ -38,6 +39,14 @@
 #include "servers/rendering/rendering_server.h"
 
 namespace Forge {
+
+void configure_native_graphics(ProjectSettings &p_settings) {
+	p_settings.set_setting("application/config/name", "Caldrex Forge Native Graphics");
+	p_settings.set_setting("display/window/size/viewport_width", 640);
+	p_settings.set_setting("display/window/size/viewport_height", 400);
+	p_settings.set_setting("rendering/renderer/rendering_method", "gl_compatibility");
+	p_settings.set_setting("debug/file_logging/enable_file_logging.pc", false);
+}
 
 struct KeyEvent {
 	Key key;

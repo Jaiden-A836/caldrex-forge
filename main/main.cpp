@@ -505,7 +505,7 @@ void Main::print_help(const char *p_binary) {
 	print_help_option("--version", "Display the version string.\n");
 #if defined(MACOS_ENABLED) || defined(LINUXBSD_ENABLED) || defined(WINDOWS_ENABLED)
 	print_help_option("--forge-run word-count [text ...]", "Run the native Caldrex Forge CLI example (must be the first option).\n");
-	print_help_option("--forge-run graphics-demo", "Run the native Caldrex Forge graphics example.\n");
+	print_help_option("--forge-run graphics-demo", "Run the native Caldrex Forge graphics example (must be the first option).\n");
 #endif
 	print_help_option("-v, --verbose", "Use verbose stdout mode.\n");
 	print_help_option("-q, --quiet", "Quiet mode, silences stdout messages. Errors are still displayed.\n");
@@ -1001,6 +1001,8 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 
 	CoreGlobals::print_ready = true;
 
+	forge_graphics_demo = argc >= 2 && strcmp(argv[0], "--forge-run") == 0 && strcmp(argv[1], "graphics-demo") == 0;
+
 #if !defined(OVERRIDE_PATH_ENABLED) && !defined(TOOLS_ENABLED)
 	String old_cwd = OS::get_singleton()->get_cwd();
 #if defined(MACOS_ENABLED) || defined(APPLE_EMBEDDED_ENABLED)
@@ -1011,7 +1013,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 #else
 	String new_cwd = OS::get_singleton()->get_executable_path().get_base_dir();
 #endif
-	if (!new_cwd.is_empty()) {
+	if (!forge_graphics_demo && !new_cwd.is_empty()) {
 		OS::get_singleton()->set_cwd(new_cwd);
 	}
 #endif
@@ -1184,8 +1186,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 			exit_err = ERR_HELP; // Hack to force an early exit in `main()` with a success code.
 			goto error;
 
-		} else if (arg == "--forge-run" && N && N->get() == "graphics-demo") {
-			forge_graphics_demo = true;
+		} else if (forge_graphics_demo && arg == "--forge-run" && N && N->get() == "graphics-demo") {
 			audio_driver = NULL_AUDIO_DRIVER;
 			N = N->next();
 		} else if (arg == "--version") {
@@ -2101,7 +2102,19 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 #endif // DEBUG_ENABLED
 
 	OS::get_singleton()->_in_editor = editor;
-	if (globals->setup(project_path, main_pack, false, editor) == OK) {
+	if (forge_graphics_demo) {
+		Forge::configure_native_graphics(*globals);
+		err = globals->setup_native(project_path);
+		if (err != OK) {
+			ERR_PRINT("Unable to initialize the native application directory.");
+			goto error;
+		}
+#ifdef TOOLS_ENABLED
+		found_project = true;
+		editor = false;
+		project_manager = false;
+#endif
+	} else if (globals->setup(project_path, main_pack, false, editor) == OK) {
 #ifdef TOOLS_ENABLED
 		found_project = true;
 #endif
@@ -2289,7 +2302,9 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 		ResourceUID::get_singleton()->enable_reverse_cache();
 	}
 	ResourceUID::get_singleton()->load_from_cache(true); // Load UUIDs from cache.
-	ProjectSettings::get_singleton()->fix_autoload_paths(); // Handles autoloads saved as UID.
+	if (!forge_graphics_demo) {
+		ProjectSettings::get_singleton()->fix_autoload_paths(); // Handles autoloads saved as UID.
+	}
 
 	if (ProjectSettings::get_singleton()->has_custom_feature("dedicated_server")) {
 		audio_driver = NULL_AUDIO_DRIVER;
@@ -3334,7 +3349,7 @@ Error Main::setup2(bool p_show_boot_logo) {
 	{
 		OS::get_singleton()->benchmark_begin_measure("Servers", "Modules and Extensions");
 
-		initialize_modules(MODULE_INITIALIZATION_LEVEL_SERVERS);
+		initialize_modules(MODULE_INITIALIZATION_LEVEL_SERVERS, !forge_graphics_demo);
 		GDExtensionManager::get_singleton()->initialize_extensions(GDExtension::INITIALIZATION_LEVEL_SERVERS);
 
 		OS::get_singleton()->benchmark_end_measure("Servers", "Modules and Extensions");
@@ -3346,7 +3361,9 @@ Error Main::setup2(bool p_show_boot_logo) {
 		OS::get_singleton()->benchmark_begin_measure("Servers", "Input");
 
 		input = memnew(Input);
-		OS::get_singleton()->initialize_joypads();
+		if (!forge_graphics_demo) {
+			OS::get_singleton()->initialize_joypads();
+		}
 
 		OS::get_singleton()->benchmark_end_measure("Servers", "Input");
 	}
@@ -3463,7 +3480,7 @@ Error Main::setup2(bool p_show_boot_logo) {
 #endif // NAVIGATION_3D_DISABLED
 
 			GDExtensionManager::get_singleton()->deinitialize_extensions(GDExtension::INITIALIZATION_LEVEL_SERVERS);
-			uninitialize_modules(MODULE_INITIALIZATION_LEVEL_SERVERS);
+			uninitialize_modules(MODULE_INITIALIZATION_LEVEL_SERVERS, !forge_graphics_demo);
 			unregister_server_types();
 
 			memdelete(input);
@@ -3705,7 +3722,7 @@ Error Main::setup2(bool p_show_boot_logo) {
 		Color clear = GLOBAL_DEF_BASIC("rendering/environment/defaults/default_clear_color", Color(0.3, 0.3, 0.3));
 		RenderingServer::get_singleton()->set_default_clear_color(clear);
 
-		if (p_show_boot_logo) {
+		if (p_show_boot_logo && !forge_graphics_demo) {
 			setup_boot_logo();
 		}
 
@@ -3833,7 +3850,9 @@ Error Main::setup2(bool p_show_boot_logo) {
 
 	// Initialize ThemeDB early so that scene types can register their theme items.
 	// Default theme will be initialized later, after modules and ScriptServer are ready.
-	initialize_theme_db();
+	if (!forge_graphics_demo) {
+		initialize_theme_db();
+	}
 
 #if !defined(NAVIGATION_2D_DISABLED) || !defined(NAVIGATION_3D_DISABLED)
 	MAIN_PRINT("Main: Load Navigation");
@@ -3846,46 +3865,48 @@ Error Main::setup2(bool p_show_boot_logo) {
 	NavigationServer2DManager::initialize_server();
 #endif // NAVIGATION_2D_DISABLED
 
-	register_scene_types();
-	register_driver_types();
+	if (!forge_graphics_demo) {
+		register_scene_types();
+		register_driver_types();
+		register_scene_singletons();
 
-	register_scene_singletons();
+		{
+			OS::get_singleton()->benchmark_begin_measure("Scene", "Modules and Extensions");
 
-	{
-		OS::get_singleton()->benchmark_begin_measure("Scene", "Modules and Extensions");
+			initialize_modules(MODULE_INITIALIZATION_LEVEL_SCENE);
+			GDExtensionManager::get_singleton()->initialize_extensions(GDExtension::INITIALIZATION_LEVEL_SCENE);
 
-		initialize_modules(MODULE_INITIALIZATION_LEVEL_SCENE);
-		GDExtensionManager::get_singleton()->initialize_extensions(GDExtension::INITIALIZATION_LEVEL_SCENE);
+			OS::get_singleton()->benchmark_end_measure("Scene", "Modules and Extensions");
 
-		OS::get_singleton()->benchmark_end_measure("Scene", "Modules and Extensions");
-
-		// We need to initialize the movie writer here in case
-		// one of the user-provided GDExtensions subclasses MovieWriter.
-		if (Engine::get_singleton()->get_write_movie_path() != String()) {
-			movie_writer = MovieWriter::find_writer_for_file(Engine::get_singleton()->get_write_movie_path());
-			if (movie_writer == nullptr) {
-				ERR_PRINT("Can't find movie writer for file type, aborting: " + Engine::get_singleton()->get_write_movie_path());
-				Engine::get_singleton()->set_write_movie_path(String());
+			// We need to initialize the movie writer here in case
+			// one of the user-provided GDExtensions subclasses MovieWriter.
+			if (Engine::get_singleton()->get_write_movie_path() != String()) {
+				movie_writer = MovieWriter::find_writer_for_file(Engine::get_singleton()->get_write_movie_path());
+				if (movie_writer == nullptr) {
+					ERR_PRINT("Can't find movie writer for file type, aborting: " + Engine::get_singleton()->get_write_movie_path());
+					Engine::get_singleton()->set_write_movie_path(String());
+				}
 			}
 		}
 	}
 	OS::get_singleton()->benchmark_end_measure("Startup", "Scene");
 
 #ifdef TOOLS_ENABLED
-	ClassDB::set_current_api(ClassDB::API_EDITOR);
-	register_editor_types();
+	if (!forge_graphics_demo) {
+		ClassDB::set_current_api(ClassDB::API_EDITOR);
+		register_editor_types();
 
-	{
-		OS::get_singleton()->benchmark_begin_measure("Editor", "Modules and Extensions");
+		{
+			OS::get_singleton()->benchmark_begin_measure("Editor", "Modules and Extensions");
 
-		initialize_modules(MODULE_INITIALIZATION_LEVEL_EDITOR);
-		GDExtensionManager::get_singleton()->initialize_extensions(GDExtension::INITIALIZATION_LEVEL_EDITOR);
+			initialize_modules(MODULE_INITIALIZATION_LEVEL_EDITOR);
+			GDExtensionManager::get_singleton()->initialize_extensions(GDExtension::INITIALIZATION_LEVEL_EDITOR);
 
-		OS::get_singleton()->benchmark_end_measure("Editor", "Modules and Extensions");
+			OS::get_singleton()->benchmark_end_measure("Editor", "Modules and Extensions");
+		}
+
+		ClassDB::set_current_api(ClassDB::API_CORE);
 	}
-
-	ClassDB::set_current_api(ClassDB::API_CORE);
-
 #endif
 
 	MAIN_PRINT("Main: Load Platforms");
@@ -3900,7 +3921,7 @@ Error Main::setup2(bool p_show_boot_logo) {
 	GLOBAL_DEF_BASIC("display/mouse_cursor/custom_image_hotspot", Vector2());
 	GLOBAL_DEF_BASIC("display/mouse_cursor/tooltip_position_offset", Point2(10, 10));
 
-	if (String(GLOBAL_GET("display/mouse_cursor/custom_image")) != String()) {
+	if (!forge_graphics_demo && String(GLOBAL_GET("display/mouse_cursor/custom_image")) != String()) {
 		Ref<Texture2D> cursor = ResourceLoader::load(
 				GLOBAL_GET("display/mouse_cursor/custom_image"));
 		if (cursor.is_valid()) {
@@ -3925,7 +3946,9 @@ Error Main::setup2(bool p_show_boot_logo) {
 	register_server_singletons();
 
 	// This loads global classes, so it must happen before custom loaders and savers are registered
-	ScriptServer::init_languages();
+	if (!forge_graphics_demo) {
+		ScriptServer::init_languages();
+	}
 
 #if TOOLS_ENABLED
 
@@ -3938,8 +3961,10 @@ Error Main::setup2(bool p_show_boot_logo) {
 
 #endif
 
-	theme_db->initialize_theme();
-	audio_server->load_default_bus_layout();
+	if (!forge_graphics_demo) {
+		theme_db->initialize_theme();
+		audio_server->load_default_bus_layout();
+	}
 
 #if defined(MODULE_MONO_ENABLED) && defined(TOOLS_ENABLED)
 	// Hacky to have it here, but we don't have good facility yet to let modules
@@ -3947,7 +3972,9 @@ Error Main::setup2(bool p_show_boot_logo) {
 	// after init'ing the ScriptServer, but also after init'ing the ThemeDB,
 	// for the C# docs generation in the bindings.
 	List<String> cmdline_args = OS::get_singleton()->get_cmdline_args();
-	BindingsGenerator::handle_cmdline_args(cmdline_args);
+	if (!forge_graphics_demo) {
+		BindingsGenerator::handle_cmdline_args(cmdline_args);
+	}
 #endif
 
 #ifdef DEBUG_ENABLED
@@ -3958,7 +3985,7 @@ Error Main::setup2(bool p_show_boot_logo) {
 	}
 #endif
 
-	if (!project_manager) {
+	if (!project_manager && !forge_graphics_demo) {
 		// If not running the project manager, and now that the engine is
 		// able to load resources, load the global shader variables.
 		// If running on editor, don't load the textures because the editor
@@ -4107,6 +4134,7 @@ int Main::start() {
 
 	main_timer_sync.init(OS::get_singleton()->get_ticks_usec());
 	if (forge_graphics_demo) {
+		ERR_FAIL_COND_V_MSG(ClassDB::class_exists("Node") || ClassDB::class_exists("SceneTree") || ClassDB::class_exists("PackedScene") || ScriptServer::get_language_count() != 0, EXIT_FAILURE, "Native graphics must start without scene classes or scripting languages.");
 		OS::get_singleton()->set_main_loop(Forge::create_native_graphics_loop());
 		GDExtensionManager::get_singleton()->startup();
 		OS::get_singleton()->benchmark_end_measure("Startup", "Main::Start");
@@ -5328,7 +5356,9 @@ void Main::cleanup(bool p_force) {
 
 	ResourceLoader::remove_custom_loaders();
 	ResourceSaver::remove_custom_savers();
-	PropertyListHelper::clear_base_helpers();
+	if (!forge_graphics_demo) {
+		PropertyListHelper::clear_base_helpers();
+	}
 
 	// Remove the lock file if the engine exits successfully. Some automated processes such as
 	// --export/--import can bypass and/or finish faster than the existing check to remove the lock file.
@@ -5348,9 +5378,10 @@ void Main::cleanup(bool p_force) {
 
 	ResourceLoader::clear_translation_remaps();
 
-	WorkerThreadPool::get_singleton()->exit_languages_threads();
-
-	ScriptServer::finish_languages();
+	if (!forge_graphics_demo) {
+		WorkerThreadPool::get_singleton()->exit_languages_threads();
+		ScriptServer::finish_languages();
+	}
 
 	if (rendering_server) {
 		// Sync pending commands that may have been queued from a different thread during ScriptServer finalization
@@ -5369,21 +5400,26 @@ void Main::cleanup(bool p_force) {
 #endif // XR_DISABLED
 
 #ifdef TOOLS_ENABLED
-	GDExtensionManager::get_singleton()->deinitialize_extensions(GDExtension::INITIALIZATION_LEVEL_EDITOR);
-	uninitialize_modules(MODULE_INITIALIZATION_LEVEL_EDITOR);
-	unregister_editor_types();
+	if (!forge_graphics_demo) {
+		GDExtensionManager::get_singleton()->deinitialize_extensions(GDExtension::INITIALIZATION_LEVEL_EDITOR);
+		uninitialize_modules(MODULE_INITIALIZATION_LEVEL_EDITOR);
+		unregister_editor_types();
+	}
 #endif
 
 	ImageLoader::cleanup();
 
-	GDExtensionManager::get_singleton()->deinitialize_extensions(GDExtension::INITIALIZATION_LEVEL_SCENE);
-	uninitialize_modules(MODULE_INITIALIZATION_LEVEL_SCENE);
+	if (!forge_graphics_demo) {
+		GDExtensionManager::get_singleton()->deinitialize_extensions(GDExtension::INITIALIZATION_LEVEL_SCENE);
+		uninitialize_modules(MODULE_INITIALIZATION_LEVEL_SCENE);
+	}
 
 	unregister_platform_apis();
-	unregister_driver_types();
-	unregister_scene_types();
-
-	finalize_theme_db();
+	if (!forge_graphics_demo) {
+		unregister_driver_types();
+		unregister_scene_types();
+		finalize_theme_db();
+	}
 
 // Before deinitializing server extensions, finalize servers which may be loaded as extensions.
 #ifndef NAVIGATION_2D_DISABLED
@@ -5403,7 +5439,7 @@ void Main::cleanup(bool p_force) {
 #endif // PHYSICS_3D_DISABLED
 
 	GDExtensionManager::get_singleton()->deinitialize_extensions(GDExtension::INITIALIZATION_LEVEL_SERVERS);
-	uninitialize_modules(MODULE_INITIALIZATION_LEVEL_SERVERS);
+	uninitialize_modules(MODULE_INITIALIZATION_LEVEL_SERVERS, !forge_graphics_demo);
 	unregister_server_types();
 
 #ifdef DEBUG_ENABLED
