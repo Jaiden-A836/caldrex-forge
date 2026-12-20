@@ -1,0 +1,93 @@
+{
+ "slug": "caldrex-forge-development",
+ "title": "Caldrex Forge development",
+ "goal": "Transform the verified Godot foundation into a cross-platform code-first engine, implement Stelox, and validate the integrated ecosystem in roadmap order.",
+ "status": "active",
+ "created": 1797796584.404213,
+ "source": "agent",
+ "next_id": 9,
+ "steps": [
+  {
+   "id": 1,
+   "text": "Inspect designs and verify the unmodified baseline on macOS, Linux and Windows",
+   "state": "done",
+   "draft": false,
+   "checks": {},
+   "result": null
+  },
+  {
+   "id": 2,
+   "text": "Establish code-first runtime and demonstrate a CLI application",
+   "state": "done",
+   "draft": false,
+   "checks": {},
+   "result": null
+  },
+  {
+   "id": 3,
+   "text": "Implement graphical lifecycle and verify removal of scene architecture",
+   "state": "doing",
+   "draft": false,
+   "checks": {},
+   "result": null
+  },
+  {
+   "id": 4,
+   "text": "Stabilize engine APIs and review the runtime demonstration with the user",
+   "state": "todo",
+   "draft": false,
+   "checks": {},
+   "result": null
+  },
+  {
+   "id": 5,
+   "text": "Implement and test Stelox, then replace GDScript",
+   "state": "todo",
+   "draft": false,
+   "checks": {},
+   "result": null
+  },
+  {
+   "id": 6,
+   "text": "Verify typed bidirectional Stelox and engine communication",
+   "state": "todo",
+   "draft": false,
+   "checks": {},
+   "result": null
+  },
+  {
+   "id": 7,
+   "text": "Integrate optional Blaze and Standard Terminal workflows",
+   "state": "todo",
+   "draft": false,
+   "checks": {},
+   "result": null
+  },
+  {
+   "id": 8,
+   "text": "Verify cross-platform regressions and integrate with dotfiles-dev",
+   "state": "todo",
+   "draft": false,
+   "checks": {},
+   "result": null
+  }
+ ],
+ "notes": [
+  {
+   "at": 1797796612.1045709,
+   "text": "Targets: macOS, Linux and Windows from the first milestone. Capabilities are declared explicitly with sensible defaults. First demonstration: a CLI application that exits, followed by a graphical application with engine-managed callbacks."
+  },
+  {
+   "at": 1797796705.825108,
+   "text": "Original baseline: exact upstream revision passed CI across macOS, Linux and Windows. Native macOS build and scene/resource/physics smoke passed. Isolated local unit tests reported 1428 passing, 9 failing, 3 skipped; file/environment failures are documented in CALDREX_DEVELOPMENT.md."
+  },
+  {
+   "at": 1797797063.946639,
+   "text": "Second design review: native graphical applications use explicit lifecycle functions for startup, update, rendering and shutdown, with typed input events and optional polling."
+  }
+ ],
+ "log": [],
+ "touched": [],
+ "start_head": "4e91a806c8bd3b28659ab27f64f79a7e8697b58c",
+ "updated": 1797797064.1098728
+}

@@ -1,0 +1,31 @@
+# Caldrex Forge development
+
+<!-- Rendered from task.json. Change it with `dotfiles ai task`, not by editing this file. -->
+
+Status: active · started 2026-12-20 13:56 · updated 2026-12-20 14:04
+
+## Goal
+
+Transform the verified Godot foundation into a cross-platform code-first engine, implement Stelox, and validate the integrated ecosystem in roadmap order.
+
+## Steps
+
+1. [x] Inspect designs and verify the unmodified baseline on macOS, Linux and Windows
+2. [x] Establish code-first runtime and demonstrate a CLI application
+3. [~] Implement graphical lifecycle and verify removal of scene architecture
+4. [ ] Stabilize engine APIs and review the runtime demonstration with the user
+5. [ ] Implement and test Stelox, then replace GDScript
+6. [ ] Verify typed bidirectional Stelox and engine communication
+7. [ ] Integrate optional Blaze and Standard Terminal workflows
+8. [ ] Verify cross-platform regressions and integrate with dotfiles-dev
+
+## Decisions
+
+- 2026-12-20 13:56 Targets: macOS, Linux and Windows from the first milestone. Capabilities are declared explicitly with sensible defaults. First demonstration: a CLI application that exits, followed by a graphical application with engine-managed callbacks.
+- 2026-12-20 13:58 Original baseline: exact upstream revision passed CI across macOS, Linux and Windows. Native macOS build and scene/resource/physics smoke passed. Isolated local unit tests reported 1428 passing, 9 failing, 3 skipped; file/environment failures are documented in CALDREX_DEVELOPMENT.md.
+- 2026-12-20 14:04 Second design review: native graphical applications use explicit lifecycle functions for startup, update, rendering and shutdown, with typed input events and optional polling.
+
+## Handoff
+
+- Done: 2 of 8 steps.
+- Next: step 3, Implement graphical lifecycle and verify removal of scene architecture
