@@ -130,6 +130,10 @@ jobs:
         with:
           name: ${{ matrix.cache-name }}
 
+      - name: Caldrex Forge native runtime
+        if: matrix.target == 'editor'
+        run: python tests/forge_native_runtime.py "${{ matrix.bin }}"
+
       - name: Unit tests
         run: |
           ${{ matrix.bin }} --version
