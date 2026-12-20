@@ -37,4 +37,7 @@ runs:
       shell: sh
       env:
         SCONS_CACHE: ${{ inputs.scons-cache }}
-      run: scons --directory=./godot-cpp/test "gdextension_dir=${{ github.workspace }}" ${{ inputs.scons-flags }}
+      run: |
+        # Archive commands list every absolute object path. Keep the checkout path short enough for Linux's argument limit.
+        python -c 'import os, shutil; shutil.copytree("godot-cpp", os.path.join(os.environ["RUNNER_TEMP"], "g"), ignore=shutil.ignore_patterns(".git"))'
+        scons --directory="$RUNNER_TEMP/g/test" "gdextension_dir=${{ github.workspace }}" ${{ inputs.scons-flags }}

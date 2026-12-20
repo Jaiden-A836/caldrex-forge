@@ -193,6 +193,16 @@ jobs:
           platform: linuxbsd
           target: ${{ matrix.target }}
 
+      - name: Caldrex Forge native runtime
+        if: matrix.target == 'editor'
+        run: python tests/forge_native_runtime.py "${{ matrix.bin }}"
+
+      - name: Caldrex Forge windowed runtime
+        if: matrix.godot-cpp
+        run: |
+          sudo apt-get install -y xvfb xauth libgl1-mesa-dri
+          xvfb-run -a python tests/forge_native_runtime.py "${{ matrix.bin }}" --windowed
+
       - name: Style checks via clangd-tidy
         if: matrix.clangd-tidy
         uses: ./.github/actions/clangd-tidy
@@ -236,10 +246,6 @@ jobs:
         if: matrix.artifact
         with:
           name: ${{ matrix.cache-name }}
-
-      - name: Caldrex Forge native runtime
-        if: matrix.target == 'editor'
-        run: python tests/forge_native_runtime.py "${{ matrix.bin }}"
 
       - name: Unit tests
         run: |
