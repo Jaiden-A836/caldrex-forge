@@ -16,20 +16,18 @@ def modules_enabled_builder(target, source, env):
 def register_module_types_builder(target, source, env):
     modules = source[0].read()
     mod_inc = "\n".join([f'#include "{value}/register_types.h"' for value in modules.values()])
-    mod_init = "\n".join([
-        f"""\
-#ifdef MODULE_{key.upper()}_ENABLED
-	initialize_{key}_module(p_level);
-#endif"""
-        for key in modules.keys()
-    ])
-    mod_uninit = "\n".join([
-        f"""\
-#ifdef MODULE_{key.upper()}_ENABLED
-	uninitialize_{key}_module(p_level);
-#endif"""
-        for key in modules.keys()
-    ])
+
+    def module_calls(prefix):
+        calls = []
+        for key in modules:
+            call = f"{prefix}_{key}_module(p_level);"
+            if key == "gdscript":
+                call = f"if (p_enable_gdscript) {{\n\t\t{call}\n\t}}"
+            calls.append(f"#ifdef MODULE_{key.upper()}_ENABLED\n\t{call}\n#endif")
+        return "\n".join(calls)
+
+    mod_init = module_calls("initialize")
+    mod_uninit = module_calls("uninitialize")
     with methods.generated_wrapper(str(target[0])) as file:
         file.write(
             f"""\
@@ -41,11 +39,11 @@ def register_module_types_builder(target, source, env):
 {mod_inc}
 // IWYU pragma: end_keep.
 
-void initialize_modules(ModuleInitializationLevel p_level) {{
+void initialize_modules(ModuleInitializationLevel p_level, [[maybe_unused]] bool p_enable_gdscript) {{
 {mod_init}
 }}
 
-void uninitialize_modules(ModuleInitializationLevel p_level) {{
+void uninitialize_modules(ModuleInitializationLevel p_level, [[maybe_unused]] bool p_enable_gdscript) {{
 {mod_uninit}
 }}
 """

@@ -39,5 +39,5 @@ enum ModuleInitializationLevel {
 	MODULE_INITIALIZATION_LEVEL_EDITOR = GDEXTENSION_INITIALIZATION_EDITOR
 };
 
-void initialize_modules(ModuleInitializationLevel p_level);
-void uninitialize_modules(ModuleInitializationLevel p_level);
+void initialize_modules(ModuleInitializationLevel p_level, bool p_enable_gdscript = true);
+void uninitialize_modules(ModuleInitializationLevel p_level, bool p_enable_gdscript = true);
