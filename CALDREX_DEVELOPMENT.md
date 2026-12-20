@@ -1,0 +1,52 @@
+# Caldrex Forge development
+
+## Foundation
+
+The original engine is Godot 4.9-dev, revision `4e91a806c8bd3b28659ab27f64f79a7e8697b58c`. This is the merge commit from upstream pull request 125954. The fork was clean when cloned on 2026-12-20 and was 93 commits behind upstream master, with zero fork-only commits.
+
+The first supported platforms are macOS, Linux and Windows. Projects will declare their required capabilities explicitly, with sensible defaults. The first native runtime demonstration will be a CLI application that exits, followed by a graphical application with engine-managed callbacks.
+
+## Baseline verification
+
+Apple Silicon, macOS 15.7.9, Apple Clang 17, SDK 15.5, Python 3.14.0, SCons 4.11.1.
+
+```sh
+python3 -m pip install --target .ai/tmp/scons --no-cache-dir scons==4.11.1
+PYTHONPATH=.ai/tmp/scons python3 .ai/tmp/scons/bin/scons platform=macos arch=arm64 target=template_debug tests=yes optimize=none debug_symbols=no vulkan=no metal=no angle=no accesskit=no scu_build=yes -j4
+```
+
+- Build completed successfully in 2 minutes 43 seconds. The executable reported `4.9.dev.custom_build.4e91a806c`.
+- The headless original-engine smoke project created a child Node, generated and checked an image, allocated and freed a physics space, and exited with status zero. It printed `BASELINE_OK scene, image, physics, GDScript` without errors on the final run.
+- In the isolated local test environment, 1,428 of 1,437 executed cases passed, with 9 failures and 3 skipped cases. 464,442 of 464,488 assertions passed. The test runner requires a writable cache and an absolute user-data path. Keeping the cache in project scratch required an environment without `HOME`, which failed the OS path and environment tests and affected several file-dependent tests. The remaining local failures are recorded in `.ai/tmp/baseline-tests-absolute.log` and are not established engine defects.
+- The exact source revision passed upstream build and test jobs across macOS, Linux and Windows, including several Linux sanitizer configurations. The local machine directly executed only macOS. Upstream run: https://github.com/godotengine/godot/actions/runs/49834680586
+- Vulkan, Metal, ANGLE and AccessKit were disabled for the local baseline; their behavior was not locally exercised. No upstream implementation defects were established by these checks.
+
+## Transformation approach
+
+`main/main.cpp` owns engine initialization, scene registration, startup, frame coordination and shutdown. The platform entry points own process startup and OS event-loop integration. Create a shared runtime entry before scene-based initialization for one-shot CLI applications. Extend that runtime with explicit capability initialization and lifecycle callbacks for graphical applications.
+
+Separate reusable resource implementations from the scene layer before removing scene registration. Resource loading currently registers texture, shader and text resource loaders alongside scene types. Audio servers depend directly on audio-stream resources and scene string names. Rendering, navigation, display and platform internals also import scene-layer headers. These dependencies need to be migrated to engine capabilities and data types with explicit ownership and shutdown ordering.
+
+Replace project startup, resource references, and autoload registration with code-driven project configuration. Remove the scene dependencies from modules and tools incrementally, using retained core and server tests to protect behavior. Remove scene classes and scene compilation only after their consumers have working replacements. Temporary native application examples will establish the runtime interface before Stelox compilation and binding work begins.
+
+Validate CLI behavior and graphical lifecycle on all three desktop platforms before claiming cross-platform runtime support. Retain the passing upstream baseline as a comparison for regressions and conduct the next design review after the first meaningful native application run.
+
+## Native runtime demonstrations
+
+The first runtime entry is `--forge-run word-count`. It dispatches a native application with explicitly configured terminal access and typed arguments, using the existing core string implementation. It exits directly without initializing the window, audio, physics or scene systems.
+
+```sh
+bin/godot.macos.template_debug.arm64 --forge-run word-count "Caldrex Forge" "native CLI"
+```
+
+The command prints `4` and returns exit status zero. Missing or unknown entries produce usage diagnostics and return status two.
+
+The graphical example uses explicit startup, update, rendering and shutdown functions, plus typed keyboard and pointer events. The engine coordinates frames and owns the rendering viewport, canvas and canvas item. The application draws through the runtime context and exits when Escape is pressed or its window closes. Pointer state is available in the application context.
+
+The graphical example uses the temporary bootstrap configuration in `examples/native-graphics/project.godot`. An editor build can run it with `--forge-run graphics-demo --path examples/native-graphics`; the test harness also supports export templates by placing the executable next to the bootstrap configuration.
+
+```sh
+python3 tests/forge_native_runtime.py bin/godot.macos.template_debug.arm64
+```
+
+The macOS headless test verified eight CLI behaviors and a five-frame graphical lifecycle ending in `Caldrex Forge graphics: shutdown after 5 frames`. The original scene smoke test also passed after the CLI change. A visible graphical window and real input have not been verified locally. The desktop editor CI jobs now run the native runtime tests. The graphical path still uses the original engine startup to initialize retained subsystems, including legacy scene registration. Removal of the remaining scene dependencies is ongoing.
