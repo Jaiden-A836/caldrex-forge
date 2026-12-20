@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Exercise native Caldrex Forge entry points through the built engine."""
 
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -32,37 +31,28 @@ def check_cli(engine):
     help_result = invoke(engine, ["--help"])
     if "--forge-run" not in help_result.stdout:
         raise RuntimeError("Native runtime is missing from engine help")
-    return "--path <directory>" in help_result.stdout
 
 
-def check_graphics(engine, supports_path):
+def check_graphics(engine, windowed=False):
     scratch = REPOSITORY / ".ai" / "tmp"
     scratch.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="forge-native-", dir=scratch) as directory:
         project = Path(directory)
-        shutil.copyfile(REPOSITORY / "examples/native-graphics/project.godot", project / "project.godot")
-        (project / ".godot").mkdir()
-        (project / ".godot/global_script_class_cache.cfg").write_text("list=[]\n", encoding="utf-8")
         (project / "Godot/app_userdata/Caldrex Forge Native Graphics").mkdir(parents=True)
-        args = ["--forge-run", "graphics-demo", "--headless", "--quit-after", "5"]
-        if supports_path:
-            args.extend(["--path", str(project)])
+        args = ["--forge-run", "graphics-demo", "--quit-after", "5"]
+        if windowed:
+            args.extend(["--display-driver", "x11", "--rendering-method", "gl_compatibility"])
         else:
-            # Export templates without path overrides look next to the executable.
-            shutil.copy2(engine, project / engine.name)
-            if engine.name.endswith(".console.exe"):
-                sibling = engine.with_name(engine.name.replace(".console.exe", ".exe"))
-                shutil.copy2(sibling, project / sibling.name)
-            engine = project / engine.name
+            args.append("--headless")
         result = invoke(engine, args, cwd=project)
         if "Caldrex Forge graphics: startup" not in result.stdout or "shutdown after 5 frames" not in result.stdout:
             raise RuntimeError(f"Unexpected lifecycle output:\n{result.stdout}")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        raise SystemExit("Usage: python tests/forge_native_runtime.py <engine executable>")
+    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != "--windowed"):
+        raise SystemExit("Usage: python tests/forge_native_runtime.py <engine executable> [--windowed]")
     executable = Path(sys.argv[1]).resolve()
-    path_override = check_cli(executable)
-    check_graphics(executable, path_override)
+    check_cli(executable)
+    check_graphics(executable, windowed="--windowed" in sys.argv[2:])
     print("Native CLI and five-frame graphical lifecycle checks passed.")
