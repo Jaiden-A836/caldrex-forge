@@ -32,6 +32,7 @@
 #import "os_macos.h"
 
 #include "core/profiling/profiling.h"
+#include "main/forge_runtime.h"
 #include "main/main.h"
 
 #if defined(ASAN_ENABLED)
@@ -40,6 +41,12 @@
 
 __attribute__((visibility("default"))) int main(int argc, char **argv) {
 	godot_init_profiler();
+
+	int forge_exit_code;
+	if (Forge::try_run_native_cli(argc, argv, forge_exit_code)) {
+		godot_cleanup_profiler();
+		return forge_exit_code;
+	}
 
 	// Disable AppKit state restoration (Resume). Godot windows are not restorable, but the app-level
 	// NSPersistentUIManager still runs and its first flush stalls the main thread for 10-40 ms.

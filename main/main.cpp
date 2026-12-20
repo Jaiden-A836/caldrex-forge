@@ -30,6 +30,8 @@
 
 #include "main.h"
 
+#include "forge_graphics_runtime.h"
+
 #include "core/config/engine.h"
 #include "core/config/project_settings.h"
 #include "core/core_globals.h"
@@ -211,6 +213,7 @@ static bool single_window = false;
 static bool editor = false;
 static bool project_manager = false;
 static bool cmdline_tool = false;
+static bool forge_graphics_demo = false;
 static String locale;
 static String log_file;
 static bool show_help = false;
@@ -500,6 +503,10 @@ void Main::print_help(const char *p_binary) {
 	print_help_title("General options");
 	print_help_option("-h, --help", "Display this help message.\n");
 	print_help_option("--version", "Display the version string.\n");
+#if defined(MACOS_ENABLED) || defined(LINUXBSD_ENABLED) || defined(WINDOWS_ENABLED)
+	print_help_option("--forge-run word-count [text ...]", "Run the native Caldrex Forge CLI example (must be the first option).\n");
+	print_help_option("--forge-run graphics-demo", "Run the native Caldrex Forge graphics example.\n");
+#endif
 	print_help_option("-v, --verbose", "Use verbose stdout mode.\n");
 	print_help_option("-q, --quiet", "Quiet mode, silences stdout messages. Errors are still displayed.\n");
 	print_help_option("--no-header", "Do not print engine version and rendering driver/method header on startup.\n");
@@ -1177,6 +1184,10 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 			exit_err = ERR_HELP; // Hack to force an early exit in `main()` with a success code.
 			goto error;
 
+		} else if (arg == "--forge-run" && N && N->get() == "graphics-demo") {
+			forge_graphics_demo = true;
+			audio_driver = NULL_AUDIO_DRIVER;
+			N = N->next();
 		} else if (arg == "--version") {
 			print_line(get_full_version_string());
 			exit_err = ERR_HELP; // Hack to force an early exit in `main()` with a success code.
@@ -2342,7 +2353,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 		OS::get_singleton()->add_logger(memnew(RotatedFileLogger(base_path, max_files)));
 	}
 
-	if (main_args.is_empty() && String(GLOBAL_GET("application/run/main_scene")) == "") {
+	if (!forge_graphics_demo && main_args.is_empty() && String(GLOBAL_GET("application/run/main_scene")) == "") {
 #ifdef TOOLS_ENABLED
 		if (!editor && !project_manager) {
 #endif
@@ -4095,6 +4106,12 @@ int Main::start() {
 #endif // TOOLS_ENABLED
 
 	main_timer_sync.init(OS::get_singleton()->get_ticks_usec());
+	if (forge_graphics_demo) {
+		OS::get_singleton()->set_main_loop(Forge::create_native_graphics_loop());
+		GDExtensionManager::get_singleton()->startup();
+		OS::get_singleton()->benchmark_end_measure("Startup", "Main::Start");
+		return EXIT_SUCCESS;
+	}
 	List<String> args = OS::get_singleton()->get_cmdline_args();
 
 	for (List<String>::Element *E = args.front(); E; E = E->next()) {

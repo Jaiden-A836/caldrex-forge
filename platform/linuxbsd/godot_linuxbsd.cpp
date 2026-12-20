@@ -31,6 +31,7 @@
 #include "os_linuxbsd.h"
 
 #include "core/profiling/profiling.h"
+#include "main/forge_runtime.h"
 #include "main/main.h"
 
 #include <unistd.h>
@@ -96,6 +97,12 @@ int main(int argc, char *argv[]) {
 #endif
 
 	godot_init_profiler();
+
+	int forge_exit_code;
+	if (Forge::try_run_native_cli(argc, argv, forge_exit_code)) {
+		godot_cleanup_profiler();
+		return forge_exit_code;
+	}
 
 	OS_LinuxBSD os;
 

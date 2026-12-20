@@ -31,6 +31,7 @@
 #include "os_windows.h"
 
 #include "core/profiling/profiling.h"
+#include "main/forge_runtime.h"
 #include "main/main.h"
 
 #include <clocale>
@@ -83,6 +84,16 @@ int widechar_main(int argc, wchar_t **argv) {
 
 	for (int i = 0; i < argc; ++i) {
 		argv_utf8[i] = wc_to_utf8(argv[i]);
+	}
+
+	int forge_exit_code;
+	if (Forge::try_run_native_cli(argc, argv_utf8, forge_exit_code)) {
+		for (int i = 0; i < argc; ++i) {
+			delete[] argv_utf8[i];
+		}
+		delete[] argv_utf8;
+		godot_cleanup_profiler();
+		return forge_exit_code;
 	}
 
 	TEST_MAIN_PARAM_OVERRIDE(argc, argv_utf8)
