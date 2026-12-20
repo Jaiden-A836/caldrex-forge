@@ -84,10 +84,23 @@
   {
    "at": 1797797063.946639,
    "text": "Second design review: native graphical applications use explicit lifecycle functions for startup, update, rendering and shutdown, with typed input events and optional polling."
+  },
+  {
+   "at": 1797808491.72415,
+   "text": "Development CI 50673813935: desktop runtime passed on macOS, Windows and two Linux sanitizer builds. Fixed SDL/DBus joystick initialization for keyboard-only native graphics and shortened external godot-cpp archive path. Native graphical startup now bypasses legacy project file loading, scene/editor registration and GDScript registration. Local macOS native and original scene smoke checks passed. Next CI also runs a windowed Linux rendering smoke under Xvfb."
   }
  ],
- "log": [],
+ "log": [
+  {
+   "at": 1797807934.0501702,
+   "text": "prompt: continue from where you've left off"
+  },
+  {
+   "at": 1797810482.561276,
+   "text": "prompt: <send_user_message_question_reply> [{\"answer\":\"Yes, commit and push\",\"question\":\"The local native tests and original scene regression passed"
+  }
+ ],
  "touched": [],
  "start_head": "4e91a806c8bd3b28659ab27f64f79a7e8697b58c",
- "updated": 1797797064.1098728
+ "updated": 1797810482.5613282
 }
