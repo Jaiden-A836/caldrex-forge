@@ -58,3 +58,16 @@ The first development-branch CI run completed on macOS and Windows, with native 
 The subsequent desktop CI run (50696842680) completed with one failing job, Linux Editor with Mono. The external godot-cpp build completed, and the windowed Xvfb smoke reached the graphics runtime. Its test rejected the graphics driver warning about unsupported V-Sync. The windowed test now permits only that specific X11 diagnostic. Other standard error output remains a failure.
 
 Core resource ownership, binary resource serialization, audio streams, shader includes, basic texture resources and 2D navigation source geometry have been separated from scene registration. The resumed macOS template build passed the native CLI and five-frame graphics smoke, 19 navigation tests (219 assertions), four resource tests (2,698 assertions), and the original scene and audio smoke projects. The broader resource test selection reproduced the baseline GDScript cache failure. The remaining scene-based navigation, material, mesh, editor and startup dependencies still require removal.
+
+## Standalone native runtime build
+
+The `forge_native_only` SCons option builds a desktop template with no scene library or modules. The current demonstration needs the core, graphics and input capabilities, while physics, navigation and XR are disabled for this profile. The ordinary template remains available for transitional regression testing. Shader, material, mesh and navigation geometry resources now live in their respective engine servers. Scene geometry parsing bindings are installed only in the legacy runtime.
+
+```sh
+PYTHONPATH=.ai/tmp/scons python3 .ai/tmp/scons/bin/scons platform=macos arch=arm64 target=template_debug forge_native_only=yes tests=no dev_mode=yes optimize=none debug_symbols=no vulkan=no metal=no angle=no accesskit=no scu_build=yes extra_suffix=forge_native -j4
+python3 tests/forge_native_runtime.py bin/godot.macos.template_debug.arm64.forge_native
+```
+
+The Apple Silicon build passed with compiler warnings treated as errors. The native-only link archives contain no defined `Node`, `SceneTree`, `PackedScene` or `GDScript` class symbols. The executable passed the CLI and graphical lifecycle smoke. The graphical example now creates a shader and material in its startup callback and releases them upon shutdown. The ordinary template also passed the native runtime smoke, 40 navigation tests, nine shader preprocessing tests and four resource tests. A full macOS editor build passed and ran the same tests plus three ArrayMesh tests, for 56 passing targeted cases. Desktop CI now includes a native-only template job on macOS, Linux and Windows, with a Linux Xvfb run.
+
+The earlier desktop CI identified a stale editor resource ownership call and an audio codec linked from the scene library. The call now uses the resource owner API, and the QOA codec builds with the audio resources. The core `NodePath` variant and the transitional legacy sources still require removal. The standalone profile establishes the path to a scene-independent runtime while that work proceeds.
