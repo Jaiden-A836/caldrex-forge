@@ -57,13 +57,14 @@ public:
 
 	static void register_custom_data_to_otdb();
 	virtual String get_base_extension() const { return "res"; }
+	virtual bool supports_script_class_metadata() const { return true; }
 
 protected:
 	static void _add_resource_base_extension_to_classdb(const String &p_extension, const String &p_class);
 	struct DuplicateParams {
 		bool deep = false;
 		ResourceDeepDuplicateMode subres_mode = RESOURCE_DEEP_DUPLICATE_MAX;
-		Node *local_scene = nullptr;
+		Object *local_owner = nullptr;
 	};
 
 private:
@@ -87,7 +88,8 @@ private:
 	EmitChangedState emit_changed_state = EMIT_CHANGED_UNBLOCKED;
 	bool local_to_scene = false;
 	friend class SceneState;
-	Node *local_scene = nullptr;
+	ObjectID local_owner_id;
+	static void (*legacy_scene_method_binder)();
 
 	SelfList<Resource> remapped_list;
 
@@ -125,6 +127,7 @@ protected:
 	virtual String _to_string() override;
 
 public:
+	static void set_legacy_scene_method_binder(void (*p_binder)());
 	static Node *(*_get_local_scene_func)(); // Used by the editor.
 	static void (*_update_configuration_warning)(); // Used by the editor.
 
@@ -155,13 +158,14 @@ public:
 	Ref<Resource> duplicate_deep(ResourceDeepDuplicateMode p_deep_subresources_mode = RESOURCE_DEEP_DUPLICATE_INTERNAL) const;
 	Ref<Resource> _duplicate_from_variant(bool p_deep, ResourceDeepDuplicateMode p_deep_subresources_mode, int p_recursion_count) const;
 	static void _teardown_duplicate_from_variant();
-	Ref<Resource> duplicate_for_local_scene(Node *p_for_scene, HashMap<Ref<Resource>, Ref<Resource>> &p_remap_cache) const;
-	void configure_for_local_scene(Node *p_for_scene, HashMap<Ref<Resource>, Ref<Resource>> &p_remap_cache);
+	Ref<Resource> duplicate_for_local_owner(Object *p_owner, HashMap<Ref<Resource>, Ref<Resource>> &p_remap_cache) const;
+	void configure_for_local_owner(Object *p_owner, HashMap<Ref<Resource>, Ref<Resource>> &p_remap_cache);
 
 	void set_local_to_scene(bool p_enable);
 	bool is_local_to_scene() const;
 	virtual void setup_local_to_scene();
 
+	Object *get_local_owner() const;
 	Node *get_local_scene() const;
 
 #ifdef TOOLS_ENABLED

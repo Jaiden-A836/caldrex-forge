@@ -110,6 +110,15 @@ class ResourceFormatLoaderBinary : public ResourceFormatLoader {
 	GDSOFTCLASS(ResourceFormatLoaderBinary, ResourceFormatLoader);
 
 public:
+	using NestedClassInspector = void (*)(const Ref<Resource> &, HashSet<StringName> *);
+
+private:
+	static HashMap<StringName, NestedClassInspector> nested_class_inspectors;
+
+public:
+	static void register_nested_class_inspector(const StringName &p_type, NestedClassInspector p_inspector);
+	static void unregister_nested_class_inspector(const StringName &p_type);
+
 	virtual Ref<Resource> load(const String &p_path, const String &p_original_path = "", Error *r_error = nullptr, bool p_use_sub_threads = false, float *r_progress = nullptr, CacheMode p_cache_mode = CACHE_MODE_REUSE) override;
 	virtual void get_recognized_extensions_for_type(const String &p_type, List<String> *p_extensions) const override;
 	virtual void get_recognized_extensions(List<String> *p_extensions) const override;

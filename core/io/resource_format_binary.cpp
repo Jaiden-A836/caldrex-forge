@@ -37,8 +37,6 @@
 #include "core/object/class_db.h"
 #include "core/object/script_language.h"
 #include "core/version.h"
-#include "scene/property_utils.h"
-#include "scene/resources/packed_scene.h"
 
 enum {
 	//numbering must be different from variant, in case new variant types are added (variant must be always contiguous for jumptable optimization)
@@ -1433,6 +1431,18 @@ Error ResourceFormatLoaderBinary::rename_dependencies(const String &p_path, cons
 	return OK;
 }
 
+HashMap<StringName, ResourceFormatLoaderBinary::NestedClassInspector> ResourceFormatLoaderBinary::nested_class_inspectors;
+
+void ResourceFormatLoaderBinary::register_nested_class_inspector(const StringName &p_type, NestedClassInspector p_inspector) {
+	ERR_FAIL_NULL(p_inspector);
+	ERR_FAIL_COND(nested_class_inspectors.has(p_type));
+	nested_class_inspectors.insert(p_type, p_inspector);
+}
+
+void ResourceFormatLoaderBinary::unregister_nested_class_inspector(const StringName &p_type) {
+	nested_class_inspectors.erase(p_type);
+}
+
 void ResourceFormatLoaderBinary::get_classes_used(const String &p_path, HashSet<StringName> *r_classes) {
 	Ref<FileAccess> f = FileAccess::open(p_path, FileAccess::READ);
 	ERR_FAIL_COND_MSG(f.is_null(), vformat("Cannot open file '%s'.", p_path));
@@ -1442,42 +1452,16 @@ void ResourceFormatLoaderBinary::get_classes_used(const String &p_path, HashSet<
 	loader.res_path = loader.local_path;
 	loader.get_classes_used(f, r_classes);
 
-	if (loader.type != "PackedScene") {
+	const NestedClassInspector *inspector = nested_class_inspectors.getptr(loader.type);
+	if (!inspector) {
 		return;
 	}
 
-	// Fetch the nodes inside scene files.
-
-	// Reopening is necessary, or errors will occur.
+	// A resource-specific inspector can require loaded nested content.
 	f->reopen(p_path, FileAccess::READ);
 	loader.open(f);
 	ERR_FAIL_COND(loader.load() != OK);
-
-	Ref<SceneState> state = Ref<PackedScene>(loader.get_resource())->get_state();
-	for (int i = 0; i < state->get_node_count(); i++) {
-		const StringName node_name = state->get_node_type(i);
-		if (ClassDB::class_exists(node_name)) {
-			r_classes->insert(node_name);
-		}
-
-		// Fetch the values of properties in the node.
-		for (int j = 0; j < state->get_node_property_count(i); j++) {
-			const Variant var = state->get_node_property_value(i, j);
-			if (var.get_type() != Variant::OBJECT) {
-				continue;
-			}
-
-			const Object *obj = var.get_validated_object();
-			if (obj == nullptr) {
-				continue;
-			}
-
-			const StringName obj_name = obj->get_class_name();
-			if (ClassDB::class_exists(obj_name)) {
-				r_classes->insert(obj_name);
-			}
-		}
-	}
+	(*inspector)(loader.get_resource(), r_classes);
 }
 
 String ResourceFormatLoaderBinary::get_resource_type(const String &p_path) const {
@@ -2148,7 +2132,7 @@ Error ResourceFormatSaverBinaryInstance::save(const String &p_path, const Ref<Re
 #ifdef REAL_T_IS_DOUBLE
 		format_flags |= FORMAT_FLAG_REAL_T_IS_DOUBLE;
 #endif
-		if (!p_resource->is_class("PackedScene")) {
+		if (p_resource->supports_script_class_metadata()) {
 			Ref<Script> s = p_resource->get_script();
 			if (s.is_valid()) {
 				script_class = s->get_global_name();
@@ -2214,7 +2198,7 @@ Error ResourceFormatSaverBinaryInstance::save(const String &p_path, const Ref<Re
 					}
 
 					bool is_script = F.name == CoreStringName(script);
-					Variant default_value = is_script ? Variant() : PropertyUtils::get_property_default_value(E.ptr(), F.name);
+					Variant default_value = is_script ? Variant() : E->get_default_property_value(F.name);
 
 					if (default_value.get_type() != Variant::NIL && bool(Variant::evaluate(Variant::OP_EQUAL, p.value, default_value))) {
 						continue;

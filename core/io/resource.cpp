@@ -36,7 +36,6 @@
 #include "core/object/class_db.h"
 #include "core/os/os.h"
 #include "core/variant/container_type_validate.h" // IWYU pragma: keep.
-#include "scene/main/node.h" //only so casting works
 
 void Resource::register_custom_data_to_otdb() {
 	ClassDB::add_resource_base_extension("res", get_class_static());
@@ -290,7 +289,7 @@ Variant Resource::_duplicate_recursive(const Variant &p_variant, const Duplicate
 					should_duplicate = true;
 				} else if ((p_usage & PROPERTY_USAGE_NEVER_DUPLICATE)) {
 					should_duplicate = false;
-				} else if (p_params.local_scene) {
+				} else if (p_params.local_owner) {
 					should_duplicate = sr->is_local_to_scene();
 				} else {
 					switch (p_params.subres_mode) {
@@ -319,8 +318,8 @@ Variant Resource::_duplicate_recursive(const Variant &p_variant, const Duplicate
 				if (thread_duplicate_remap_cache->has(sr)) {
 					return thread_duplicate_remap_cache->get(sr);
 				} else {
-					const Ref<Resource> &dupe = p_params.local_scene
-							? sr->duplicate_for_local_scene(p_params.local_scene, *thread_duplicate_remap_cache)
+					const Ref<Resource> &dupe = p_params.local_owner
+							? sr->duplicate_for_local_owner(p_params.local_owner, *thread_duplicate_remap_cache)
 							: sr->_duplicate(p_params);
 					thread_duplicate_remap_cache->insert(sr, dupe);
 					return dupe;
@@ -374,7 +373,7 @@ Variant Resource::_duplicate_recursive(const Variant &p_variant, const Duplicate
 }
 
 Ref<Resource> Resource::_duplicate(const DuplicateParams &p_params) const {
-	ERR_FAIL_COND_V_MSG(p_params.local_scene && p_params.subres_mode != RESOURCE_DEEP_DUPLICATE_MAX, Ref<Resource>(), "Duplication for local-to-scene can't specify a deep duplicate mode.");
+	ERR_FAIL_COND_V_MSG(p_params.local_owner && p_params.subres_mode != RESOURCE_DEEP_DUPLICATE_MAX, Ref<Resource>(), "Duplication for a local owner can't specify a deep duplicate mode.");
 
 	DuplicateRemapCacheT *remap_cache_backup = thread_duplicate_remap_cache;
 	bool remap_cache_needs_deallocation_backup = thread_duplicate_remap_cache_needs_deallocation;
@@ -396,8 +395,8 @@ Ref<Resource> Resource::_duplicate(const DuplicateParams &p_params) const {
 
 	thread_duplicate_remap_cache->insert(Ref<Resource>(this), r);
 
-	if (p_params.local_scene) {
-		r->local_scene = p_params.local_scene;
+	if (p_params.local_owner) {
+		r->local_owner_id = p_params.local_owner->get_instance_id();
 	}
 
 	// Duplicate script first, so the scripted properties are considered.
@@ -430,7 +429,7 @@ Ref<Resource> Resource::_duplicate(const DuplicateParams &p_params) const {
 #undef AFTER_USER_CODE
 }
 
-Ref<Resource> Resource::duplicate_for_local_scene(Node *p_for_scene, DuplicateRemapCacheT &p_remap_cache) const {
+Ref<Resource> Resource::duplicate_for_local_owner(Object *p_owner, DuplicateRemapCacheT &p_remap_cache) const {
 #ifdef DEBUG_ENABLED
 	// The only possibilities for the remap cache passed being valid are these:
 	// a) It's the same already used as the one of the thread. That happens when this function
@@ -441,7 +440,7 @@ Ref<Resource> Resource::duplicate_for_local_scene(Node *p_for_scene, DuplicateRe
 	// code starting or joining a duplicate session must ensure to exit it temporarily when making calls
 	// that may in turn invoke such custom code.
 	if (thread_duplicate_remap_cache && &p_remap_cache != thread_duplicate_remap_cache) {
-		ERR_PRINT("Resource::duplicate_for_local_scene() called during an ongoing duplication session. This is an engine bug.");
+		ERR_PRINT("Resource::duplicate_for_local_owner() called during an ongoing duplication session. This is an engine bug.");
 	}
 #endif
 
@@ -452,7 +451,7 @@ Ref<Resource> Resource::duplicate_for_local_scene(Node *p_for_scene, DuplicateRe
 
 	DuplicateParams params;
 	params.deep = true;
-	params.local_scene = p_for_scene;
+	params.local_owner = p_owner;
 	const Ref<Resource> &dupe = _duplicate(params);
 
 	thread_duplicate_remap_cache = remap_cache_backup;
@@ -487,12 +486,12 @@ void Resource::_find_sub_resources(const Variant &p_variant, HashSet<Ref<Resourc
 	}
 }
 
-void Resource::configure_for_local_scene(Node *p_for_scene, DuplicateRemapCacheT &p_remap_cache) {
+void Resource::configure_for_local_owner(Object *p_owner, DuplicateRemapCacheT &p_remap_cache) {
 	List<PropertyInfo> plist;
 	get_property_list(&plist);
 
 	reset_local_to_scene();
-	local_scene = p_for_scene;
+	local_owner_id = p_owner ? p_owner->get_instance_id() : ObjectID();
 
 	for (const PropertyInfo &E : plist) {
 		if (!(E.usage & PROPERTY_USAGE_STORAGE)) {
@@ -506,7 +505,7 @@ void Resource::configure_for_local_scene(Node *p_for_scene, DuplicateRemapCacheT
 		for (Ref<Resource> sr : sub_resources) {
 			if (sr->is_local_to_scene()) {
 				if (!p_remap_cache.has(sr)) {
-					sr->configure_for_local_scene(p_for_scene, p_remap_cache);
+					sr->configure_for_local_owner(p_owner, p_remap_cache);
 					p_remap_cache[sr] = sr;
 				}
 			}
@@ -657,16 +656,8 @@ bool Resource::is_local_to_scene() const {
 	return local_to_scene;
 }
 
-Node *Resource::get_local_scene() const {
-	if (local_scene) {
-		return local_scene;
-	}
-
-	if (_get_local_scene_func) {
-		return _get_local_scene_func();
-	}
-
-	return nullptr;
+Object *Resource::get_local_owner() const {
+	return local_owner_id.is_valid() ? ObjectDB::get_instance(local_owner_id) : nullptr;
 }
 
 void Resource::setup_local_to_scene() {
@@ -682,7 +673,6 @@ String Resource::_to_string() {
 	return (name.is_empty() ? "" : String(name) + " ") + "(" + path_cache + "):" + Object::_to_string();
 }
 
-Node *(*Resource::_get_local_scene_func)() = nullptr;
 void (*Resource::_update_configuration_warning)() = nullptr;
 
 void Resource::set_as_translation_remapped(bool p_remapped) {
@@ -730,6 +720,12 @@ String Resource::get_id_for_path(const String &p_referrer_path) const {
 #endif
 }
 
+void (*Resource::legacy_scene_method_binder)() = nullptr;
+
+void Resource::set_legacy_scene_method_binder(void (*p_binder)()) {
+	legacy_scene_method_binder = p_binder;
+}
+
 void Resource::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_path", "path"), &Resource::_set_path);
 	ClassDB::bind_method(D_METHOD("take_over_path", "path"), &Resource::_take_over_path);
@@ -740,7 +736,9 @@ void Resource::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_rid"), &Resource::get_rid);
 	ClassDB::bind_method(D_METHOD("set_local_to_scene", "enable"), &Resource::set_local_to_scene);
 	ClassDB::bind_method(D_METHOD("is_local_to_scene"), &Resource::is_local_to_scene);
-	ClassDB::bind_method(D_METHOD("get_local_scene"), &Resource::get_local_scene);
+	if (legacy_scene_method_binder) {
+		legacy_scene_method_binder();
+	}
 	ClassDB::bind_method(D_METHOD("setup_local_to_scene"), &Resource::setup_local_to_scene);
 	ClassDB::bind_method(D_METHOD("reset_state"), &Resource::reset_state);
 

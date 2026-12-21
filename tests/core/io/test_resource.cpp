@@ -36,7 +36,6 @@ TEST_FORCE_LINK(test_resource)
 #include "core/io/resource_loader.h"
 #include "core/io/resource_saver.h"
 #include "core/object/class_db.h"
-#include "scene/main/node.h"
 #include "tests/test_utils.h"
 
 #include <functional>
@@ -416,7 +415,7 @@ TEST_CASE("[Resource] Duplication") {
 		}
 	}
 
-	SUBCASE("Resource::duplicate_for_local_scene()") {
+	SUBCASE("Resource::duplicate_for_local_owner()") {
 		static int mark_main_as_local = 0;
 		static int mark_some_subs_as_local = 0;
 		for (mark_main_as_local = 0; mark_main_as_local < 2; ++mark_main_as_local) { // Whether main is local-to-scene shouldn't matter.
@@ -432,8 +431,8 @@ TEST_CASE("[Resource] Duplication") {
 								Object::cast_to<DuplicateGuineaPigData>(p_res->call("get_data"))->enable_scene_local_subresources();
 							}
 							HashMap<Ref<Resource>, Ref<Resource>> remap_cache;
-							Node fake_scene;
-							return p_res->duplicate_for_local_scene(&fake_scene, remap_cache);
+							Object owner;
+							return p_res->duplicate_for_local_owner(&owner, remap_cache);
 						});
 			}
 		}
@@ -525,6 +524,20 @@ TEST_CASE("[Resource] Duplication") {
 		CHECK(((Dictionary)dupe_a[1]).get_key_at_index(0) == dupe_res);
 		CHECK(((Dictionary)dupe_a[1]).get_value_at_index(0) == dupe_res);
 	}
+}
+
+TEST_CASE("[Resource] Local owner lifetime") {
+	Ref<Resource> original = memnew(Resource);
+	Ref<Resource> copy;
+	{
+		Object owner;
+		HashMap<Ref<Resource>, Ref<Resource>> remap_cache;
+		copy = original->duplicate_for_local_owner(&owner, remap_cache);
+		REQUIRE(copy.is_valid());
+		CHECK(copy->get_local_owner() == &owner);
+		CHECK(original->get_local_owner() == nullptr);
+	}
+	CHECK(copy->get_local_owner() == nullptr);
 }
 
 TEST_CASE("[Resource] Saving and loading") {
