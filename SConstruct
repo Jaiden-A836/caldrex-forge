@@ -276,6 +276,7 @@ opts.Add("vsproj_name", "Name of the Visual Studio solution", "godot")
 opts.Add("import_env_vars", "A comma-separated list of environment variables to copy from the outer environment.", "")
 opts.Add(BoolVariable("disable_exceptions", "Force disabling exception handling code", True))
 opts.Add(BoolVariable("disable_2d", "Disable 2D nodes for a smaller executable", False))
+opts.Add(BoolVariable("forge_native_only", "Build the standalone native desktop runtime without scene sources", False))
 opts.Add(BoolVariable("disable_3d", "Disable 3D nodes for a smaller executable", False))
 opts.Add(BoolVariable("disable_advanced_gui", "Disable advanced GUI nodes and behaviors", False))
 opts.Add(BoolVariable("disable_physics_2d", "Disable 2D physics nodes and server", False))
@@ -546,6 +547,19 @@ env.platform_apis = platform_apis
 # - Debug symbols for crash traces / debuggers
 
 env.editor_build = env["target"] == "editor"
+if env["forge_native_only"]:
+    if env.editor_build or env["tests"] or env["platform"] not in ("macos", "linuxbsd", "windows"):
+        print_error("forge_native_only requires a desktop template build with tests=no.")
+        Exit(255)
+    env.Append(CPPDEFINES=["FORGE_NATIVE_ONLY"])
+    env["disable_physics_2d"] = True
+    env["disable_physics_3d"] = True
+    env["disable_navigation_2d"] = True
+    env["disable_navigation_3d"] = True
+    env["disable_xr"] = True
+    for name in modules_detected:
+        env[f"module_{name}_enabled"] = False
+
 env.dev_build = env["dev_build"]
 env.debug_features = env["target"] in ["editor", "template_debug"]
 
@@ -684,7 +698,7 @@ if env["dev_mode"]:
     env["verbose"] = methods.get_cmdline_bool("verbose", True)
     env["warnings"] = ARGUMENTS.get("warnings", "extra")
     env["werror"] = methods.get_cmdline_bool("werror", True)
-    env["tests"] = methods.get_cmdline_bool("tests", True)
+    env["tests"] = methods.get_cmdline_bool("tests", not env["forge_native_only"])
     env["strict_checks"] = methods.get_cmdline_bool("strict_checks", True)
 if env["production"]:
     env["use_static_cpp"] = methods.get_cmdline_bool("use_static_cpp", True)
@@ -1248,7 +1262,8 @@ Export("env")
 
 SConscript("core/SCsub")
 SConscript("servers/SCsub")
-SConscript("scene/SCsub")
+if not env["forge_native_only"]:
+    SConscript("scene/SCsub")
 if env.editor_build:
     SConscript("editor/SCsub")
 SConscript("drivers/SCsub")
