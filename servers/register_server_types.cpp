@@ -82,9 +82,14 @@
 #include "servers/rendering/rendering_server.h"
 #include "servers/rendering/resources/bit_map.h"
 #include "servers/rendering/resources/image_texture.h"
+#include "servers/rendering/resources/material.h"
+#include "servers/rendering/resources/mesh.h"
 #include "servers/rendering/resources/placeholder_textures.h"
+#include "servers/rendering/resources/shader.h"
 #include "servers/rendering/resources/shader_include.h"
 #include "servers/rendering/resources/shader_include_resource_format.h"
+#include "servers/rendering/resources/shader_resource_format.h"
+#include "servers/rendering/resources/surface_tool.h"
 #include "servers/rendering/resources/texture.h"
 #include "servers/rendering/shader_include_db.h"
 #include "servers/rendering/shader_types.h"
@@ -105,6 +110,7 @@
 #include "servers/navigation_2d/navigation_mesh_source_geometry_data_2d.h"
 #include "servers/navigation_2d/navigation_path_query_parameters_2d.h"
 #include "servers/navigation_2d/navigation_path_query_result_2d.h"
+#include "servers/navigation_2d/navigation_polygon.h"
 #include "servers/navigation_2d/navigation_server_2d.h"
 #include "servers/navigation_2d/navigation_server_2d_manager.h"
 #endif // NAVIGATION_2D_DISABLED
@@ -116,17 +122,24 @@
 #endif // PHYSICS_2D_DISABLED
 
 // 3D physics and navigation.
+#if !defined(NAVIGATION_2D_DISABLED) || !defined(NAVIGATION_3D_DISABLED)
+#include "servers/navigation_3d/navigation_mesh.h"
+#endif
 #ifndef NAVIGATION_3D_DISABLED
+#include "servers/navigation_3d/navigation_mesh_source_geometry_data_3d.h"
 #include "servers/navigation_3d/navigation_path_query_parameters_3d.h"
 #include "servers/navigation_3d/navigation_path_query_result_3d.h"
 #include "servers/navigation_3d/navigation_server_3d.h"
 #include "servers/navigation_3d/navigation_server_3d_manager.h"
 #endif // NAVIGATION_3D_DISABLED
 #ifndef PHYSICS_3D_DISABLED
+#include "servers/physics_3d/concave_polygon_shape_3d.h"
+#include "servers/physics_3d/convex_polygon_shape_3d.h"
 #include "servers/physics_3d/physics_server_3d.h"
 #include "servers/physics_3d/physics_server_3d_dummy.h"
 #include "servers/physics_3d/physics_server_3d_extension.h"
 #include "servers/physics_3d/physics_server_3d_manager.h"
+#include "servers/physics_3d/shape_3d.h"
 #endif // PHYSICS_3D_DISABLED
 
 // XR
@@ -143,6 +156,9 @@
 #endif // XR_DISABLED
 
 ShaderTypes *shader_types = nullptr;
+
+static Ref<ResourceFormatSaverShader> resource_saver_shader;
+static Ref<ResourceFormatLoaderShader> resource_loader_shader;
 
 static Ref<ResourceFormatSaverShaderInclude> resource_saver_shader_include;
 static Ref<ResourceFormatLoaderShaderInclude> resource_loader_shader_include;
@@ -215,6 +231,29 @@ void register_server_types() {
 
 		resource_loader_shader_include.instantiate();
 		ResourceLoader::add_resource_format_loader(resource_loader_shader_include, true);
+	}
+
+	GDREGISTER_CLASS(Shader);
+	GDREGISTER_VIRTUAL_CLASS(Material);
+	GDREGISTER_CLASS(PlaceholderMaterial);
+	GDREGISTER_CLASS(ShaderMaterial);
+	GDREGISTER_VIRTUAL_CLASS(Mesh);
+	GDREGISTER_CLASS(MeshConvexDecompositionSettings);
+	GDREGISTER_CLASS(ArrayMesh);
+	GDREGISTER_CLASS(PlaceholderMesh);
+	GDREGISTER_CLASS(SurfaceTool);
+#ifndef _3D_DISABLED
+	GDREGISTER_ABSTRACT_CLASS(BaseMaterial3D);
+	GDREGISTER_CLASS(StandardMaterial3D);
+	GDREGISTER_CLASS(ORMMaterial3D);
+#endif // _3D_DISABLED
+
+	if constexpr (GD_IS_CLASS_ENABLED(Shader)) {
+		resource_saver_shader.instantiate();
+		ResourceSaver::add_resource_format_saver(resource_saver_shader, true);
+
+		resource_loader_shader.instantiate();
+		ResourceLoader::add_resource_format_loader(resource_loader_shader, true);
 	}
 
 	GDREGISTER_CLASS(AudioServer);
@@ -332,12 +371,16 @@ void register_server_types() {
 	ServersDebugger::initialize();
 #endif
 
+#if !defined(NAVIGATION_2D_DISABLED) || !defined(NAVIGATION_3D_DISABLED)
+	GDREGISTER_CLASS(NavigationMesh);
+#endif
 #ifndef NAVIGATION_2D_DISABLED
 	GDREGISTER_CLASS(NavigationServer2DManager);
 	Engine::get_singleton()->add_singleton(Engine::Singleton("NavigationServer2DManager", NavigationServer2DManager::get_singleton(), "NavigationServer2DManager"));
 
 	GDREGISTER_ABSTRACT_CLASS(NavigationServer2D);
 	GDREGISTER_CLASS(NavigationMeshSourceGeometryData2D);
+	GDREGISTER_CLASS(NavigationPolygon);
 	GDREGISTER_CLASS(NavigationPathQueryParameters2D);
 	GDREGISTER_CLASS(NavigationPathQueryResult2D);
 
@@ -385,6 +428,7 @@ void register_server_types() {
 	Engine::get_singleton()->add_singleton(Engine::Singleton("NavigationServer3DManager", NavigationServer3DManager::get_singleton(), "NavigationServer3DManager"));
 
 	GDREGISTER_ABSTRACT_CLASS(NavigationServer3D);
+	GDREGISTER_CLASS(NavigationMeshSourceGeometryData3D);
 	GDREGISTER_CLASS(NavigationPathQueryParameters3D);
 	GDREGISTER_CLASS(NavigationPathQueryResult3D);
 
@@ -463,6 +507,14 @@ void unregister_server_types() {
 
 		ResourceLoader::remove_resource_format_loader(resource_loader_shader_include);
 		resource_loader_shader_include.unref();
+	}
+
+	if constexpr (GD_IS_CLASS_ENABLED(Shader)) {
+		ResourceSaver::remove_resource_format_saver(resource_saver_shader);
+		resource_saver_shader.unref();
+
+		ResourceLoader::remove_resource_format_loader(resource_loader_shader);
+		resource_loader_shader.unref();
 	}
 
 	memdelete(shader_types);
