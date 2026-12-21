@@ -379,6 +379,8 @@ cpp.hint
 .DS_Store
 __MACOSX
 Godot.app
+# The case-insensitive macOS Finder Icon? ignore pattern can also match this source directory.
+!/editor/icons/
 
 # Windows
 # https://github.com/github/gitignore/blob/main/Global/Windows.gitignore
