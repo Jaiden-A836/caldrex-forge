@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright 2017-2022 Rémi Verschelde <remi@godotengine.org> -->
+<component type="desktop-application">
+  <id>io.github.jaiden-a836.caldrex-forge</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Caldrex Forge</name>
+  <summary>Cross-platform code-first application engine</summary>
+  <launchable type="desktop-id">io.github.jaiden-a836.caldrex-forge.desktop</launchable>
+  <description>
+    <p>Caldrex Forge is an application engine derived from Godot, with native command-line and graphical runtime entry points.</p>
+  </description>
+  <url type="homepage">https://github.com/Jaiden-A836/caldrex-forge</url>
+  <url type="bugtracker">https://github.com/Jaiden-A836/caldrex-forge/issues</url>
+</component>

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Caldrex Forge
+GenericName=Application engine
+Comment=Cross-platform code-first application engine
+Keywords=game development;development;IDE;application engine;
+Exec=caldrex-forge %f
+Icon=godot
+Terminal=false
+Type=Application
+MimeType=application/x-godot-project;
+Categories=Development;IDE;
+StartupWMClass=Caldrex Forge
