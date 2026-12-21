@@ -30,6 +30,8 @@
 
 #include "forge_runtime.h"
 
+#include "forge_graphics_runtime.h"
+
 #include <cstdio>
 #include <cstring>
 
@@ -61,13 +63,13 @@ bool try_run_native_cli(int p_argc, char *p_argv[], int &r_exit_code) {
 		return false;
 	}
 
-	if (p_argc >= 3 && std::strcmp(p_argv[2], "graphics-demo") == 0) {
+	if (p_argc >= 3 && find_native_graphics_application(p_argv[2]) != nullptr) {
 		return false;
 	}
 
 	const NativeCliApplication application = { "word-count", true, count_words };
 	if (p_argc < 3 || std::strcmp(p_argv[2], application.name) != 0) {
-		std::fputs("Usage: --forge-run word-count [text ...] | graphics-demo\n", stderr);
+		std::fputs("Usage: --forge-run <application> [arguments]. See --help for available applications.\n", stderr);
 		r_exit_code = 2;
 		return true;
 	}

@@ -220,7 +220,7 @@ static bool single_window = false;
 static bool editor = false;
 static bool project_manager = false;
 static bool cmdline_tool = false;
-static bool forge_graphics_demo = false;
+static const Forge::NativeGraphicsApplicationSpec *forge_graphics_app = nullptr;
 static String locale;
 static String log_file;
 static bool show_help = false;
@@ -449,6 +449,9 @@ String Main::format_help_option(const char *p_option) {
  * support in editor.
  */
 void Main::print_help_option(const char *p_option, const char *p_description, CLIOptionAvailability p_availability) {
+#ifdef FORGE_NATIVE_ONLY
+	OS::get_singleton()->print("  \u001b[92m%s\u001b[0m  %s", format_help_option(p_option).utf8().ptr(), p_description);
+#else
 	const bool option_empty = (p_option && !p_option[0]);
 	if (!option_empty) {
 		const char *availability_badge = "";
@@ -482,6 +485,7 @@ void Main::print_help_option(const char *p_option, const char *p_description, CL
 				format_help_option(p_option).utf8().ptr(),
 				p_description);
 	}
+#endif // FORGE_NATIVE_ONLY
 }
 
 void Main::print_help(const char *p_binary) {
@@ -495,6 +499,17 @@ void Main::print_help(const char *p_binary) {
 	print_help_title("Native applications");
 	print_help_option("--forge-run word-count [text ...]", "Count words in command-line arguments.\n");
 	print_help_option("--forge-run graphics-demo", "Run the native graphical application.\n");
+	print_help_option("--forge-run audio-demo", "Synthesize and visualize a waveform.\n");
+#if defined(MODULE_SVG_ENABLED) && (defined(MODULE_TEXT_SERVER_ADV_ENABLED) || defined(MODULE_TEXT_SERVER_FB_ENABLED))
+	print_help_option("--forge-run resources-demo", "Exercise graphics resources and text shaping.\n");
+#endif
+#if !defined(PHYSICS_2D_DISABLED) && !defined(PHYSICS_3D_DISABLED)
+	print_help_option("--forge-run physics-demo", "Run the native 2D and 3D physics example.\n");
+#endif
+#if !defined(NAVIGATION_2D_DISABLED) && !defined(NAVIGATION_3D_DISABLED)
+	print_help_option("--forge-run navigation-demo", "Run the native 2D and 3D navigation example.\n");
+#endif
+	print_help_option("--fixed-fps <fps>", "Use a fixed frame rate for deterministic simulation.\n");
 	print_help_title("General options");
 	print_help_option("-h, --help", "Display this help message.\n");
 	print_help_option("--version", "Display the version string.\n");
@@ -530,6 +545,13 @@ void Main::print_help(const char *p_binary) {
 #if defined(MACOS_ENABLED) || defined(LINUXBSD_ENABLED) || defined(WINDOWS_ENABLED)
 	print_help_option("--forge-run word-count [text ...]", "Run the native Caldrex Forge CLI example (must be the first option).\n");
 	print_help_option("--forge-run graphics-demo", "Run the native Caldrex Forge graphics example (must be the first option).\n");
+	print_help_option("--forge-run audio-demo", "Synthesize and visualize a waveform (must be the first option).\n");
+#if !defined(PHYSICS_2D_DISABLED) && !defined(PHYSICS_3D_DISABLED)
+	print_help_option("--forge-run physics-demo", "Run the native 2D and 3D physics example (must be the first option).\n");
+#endif
+#if !defined(NAVIGATION_2D_DISABLED) && !defined(NAVIGATION_3D_DISABLED)
+	print_help_option("--forge-run navigation-demo", "Run the native 2D and 3D navigation example (must be the first option).\n");
+#endif
 #endif
 	print_help_option("-v, --verbose", "Use verbose stdout mode.\n");
 	print_help_option("-q, --quiet", "Quiet mode, silences stdout messages. Errors are still displayed.\n");
@@ -1028,7 +1050,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 
 	CoreGlobals::print_ready = true;
 
-	forge_graphics_demo = argc >= 2 && strcmp(argv[0], "--forge-run") == 0 && strcmp(argv[1], "graphics-demo") == 0;
+	forge_graphics_app = argc >= 2 && strcmp(argv[0], "--forge-run") == 0 ? Forge::find_native_graphics_application(argv[1]) : nullptr;
 
 #if !defined(OVERRIDE_PATH_ENABLED) && !defined(TOOLS_ENABLED)
 	String old_cwd = OS::get_singleton()->get_cwd();
@@ -1040,7 +1062,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 #else
 	String new_cwd = OS::get_singleton()->get_executable_path().get_base_dir();
 #endif
-	if (!forge_graphics_demo && !new_cwd.is_empty()) {
+	if (!forge_graphics_app && !new_cwd.is_empty()) {
 		OS::get_singleton()->set_cwd(new_cwd);
 	}
 #endif
@@ -1054,8 +1076,8 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 	MAIN_PRINT("Main: Initialize CORE");
 
 #ifndef FORGE_NATIVE_ONLY
-	Resource::set_legacy_scene_method_binder(forge_graphics_demo ? nullptr : bind_legacy_scene_resource_methods);
-	configure_legacy_scene_navigation_bindings(!forge_graphics_demo);
+	Resource::set_legacy_scene_method_binder(forge_graphics_app ? nullptr : bind_legacy_scene_resource_methods);
+	configure_legacy_scene_navigation_bindings(!forge_graphics_app);
 #endif // FORGE_NATIVE_ONLY
 	register_core_types();
 	register_core_driver_types();
@@ -1217,7 +1239,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 			exit_err = ERR_HELP; // Hack to force an early exit in `main()` with a success code.
 			goto error;
 
-		} else if (forge_graphics_demo && arg == "--forge-run" && N && N->get() == "graphics-demo") {
+		} else if (forge_graphics_app && arg == "--forge-run" && N && N->get() == forge_graphics_app->name) {
 			audio_driver = NULL_AUDIO_DRIVER;
 			N = N->next();
 		} else if (arg == "--version") {
@@ -2133,14 +2155,14 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 #endif // DEBUG_ENABLED
 
 #ifdef FORGE_NATIVE_ONLY
-	if (!forge_graphics_demo) {
+	if (!forge_graphics_app) {
 		ERR_PRINT("Choose a native application using --forge-run.");
 		goto error;
 	}
 #endif
 	OS::get_singleton()->_in_editor = editor;
-	if (forge_graphics_demo) {
-		Forge::configure_native_graphics(*globals);
+	if (forge_graphics_app) {
+		Forge::configure_native_graphics(*globals, *forge_graphics_app);
 		err = globals->setup_native(project_path);
 		if (err != OK) {
 			ERR_PRINT("Unable to initialize the native application directory.");
@@ -2340,7 +2362,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 	}
 	ResourceUID::get_singleton()->load_from_cache(true); // Load UUIDs from cache.
 #ifndef FORGE_NATIVE_ONLY
-	if (!forge_graphics_demo) {
+	if (!forge_graphics_app) {
 		ProjectSettings::get_singleton()->fix_autoload_paths(); // Handles autoloads saved as UID.
 	}
 #endif
@@ -2408,7 +2430,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 	}
 
 #ifndef FORGE_NATIVE_ONLY
-	if (!forge_graphics_demo && main_args.is_empty() && String(GLOBAL_GET("application/run/main_scene")) == "") {
+	if (!forge_graphics_app && main_args.is_empty() && String(GLOBAL_GET("application/run/main_scene")) == "") {
 #ifdef TOOLS_ENABLED
 		if (!editor && !project_manager) {
 #endif
@@ -3392,7 +3414,7 @@ Error Main::setup2(bool p_show_boot_logo) {
 	{
 		OS::get_singleton()->benchmark_begin_measure("Servers", "Modules and Extensions");
 
-		initialize_modules(MODULE_INITIALIZATION_LEVEL_SERVERS, !forge_graphics_demo);
+		initialize_modules(MODULE_INITIALIZATION_LEVEL_SERVERS, !forge_graphics_app);
 		GDExtensionManager::get_singleton()->initialize_extensions(GDExtension::INITIALIZATION_LEVEL_SERVERS);
 
 		OS::get_singleton()->benchmark_end_measure("Servers", "Modules and Extensions");
@@ -3404,7 +3426,7 @@ Error Main::setup2(bool p_show_boot_logo) {
 		OS::get_singleton()->benchmark_begin_measure("Servers", "Input");
 
 		input = memnew(Input);
-		if (!forge_graphics_demo) {
+		if (!forge_graphics_app) {
 			OS::get_singleton()->initialize_joypads();
 		}
 
@@ -3523,7 +3545,7 @@ Error Main::setup2(bool p_show_boot_logo) {
 #endif // NAVIGATION_3D_DISABLED
 
 			GDExtensionManager::get_singleton()->deinitialize_extensions(GDExtension::INITIALIZATION_LEVEL_SERVERS);
-			uninitialize_modules(MODULE_INITIALIZATION_LEVEL_SERVERS, !forge_graphics_demo);
+			uninitialize_modules(MODULE_INITIALIZATION_LEVEL_SERVERS, !forge_graphics_app);
 			unregister_server_types();
 
 			memdelete(input);
@@ -3709,7 +3731,7 @@ Error Main::setup2(bool p_show_boot_logo) {
 
 	/* Initialize Audio Driver */
 
-	if (!forge_graphics_demo) {
+	if (!forge_graphics_app || forge_graphics_app->has_capability(Forge::NativeGraphicsCapability::AUDIO)) {
 		OS::get_singleton()->benchmark_begin_measure("Servers", "Audio");
 
 		AudioDriverManager::initialize(audio_driver_idx);
@@ -3724,7 +3746,7 @@ Error Main::setup2(bool p_show_boot_logo) {
 #ifndef XR_DISABLED
 	/* Initialize XR Server */
 
-	if (!forge_graphics_demo) {
+	if (!forge_graphics_app) {
 		OS::get_singleton()->benchmark_begin_measure("Servers", "XR");
 
 		xr_server = memnew(XRServer);
@@ -3765,7 +3787,7 @@ Error Main::setup2(bool p_show_boot_logo) {
 		Color clear = GLOBAL_DEF_BASIC("rendering/environment/defaults/default_clear_color", Color(0.3, 0.3, 0.3));
 		RenderingServer::get_singleton()->set_default_clear_color(clear);
 
-		if (p_show_boot_logo && !forge_graphics_demo) {
+		if (p_show_boot_logo && !forge_graphics_app) {
 			setup_boot_logo();
 		}
 
@@ -3887,6 +3909,12 @@ Error Main::setup2(bool p_show_boot_logo) {
 		OS::get_singleton()->benchmark_end_measure("Startup", "Text Server");
 	}
 
+#ifdef FORGE_NATIVE_ONLY
+	// The native module list contains only scene-independent libraries. Their
+	// inherited registration level is used for resources after server startup.
+	initialize_modules(MODULE_INITIALIZATION_LEVEL_SCENE, false);
+#endif
+
 #ifndef FORGE_NATIVE_ONLY
 	MAIN_PRINT("Main: Load Scene Types");
 
@@ -3894,7 +3922,7 @@ Error Main::setup2(bool p_show_boot_logo) {
 
 	// Initialize ThemeDB early so that scene types can register their theme items.
 	// Default theme will be initialized later, after modules and ScriptServer are ready.
-	if (!forge_graphics_demo) {
+	if (!forge_graphics_app) {
 		initialize_theme_db();
 	}
 
@@ -3902,7 +3930,7 @@ Error Main::setup2(bool p_show_boot_logo) {
 	MAIN_PRINT("Main: Load Navigation");
 #endif // !defined(NAVIGATION_2D_DISABLED) || !defined(NAVIGATION_3D_DISABLED)
 
-	if (!forge_graphics_demo) {
+	if (!forge_graphics_app) {
 #ifndef NAVIGATION_3D_DISABLED
 		NavigationServer3DManager::initialize_server();
 #endif // NAVIGATION_3D_DISABLED
@@ -3937,7 +3965,7 @@ Error Main::setup2(bool p_show_boot_logo) {
 #endif // FORGE_NATIVE_ONLY
 
 #ifdef TOOLS_ENABLED
-	if (!forge_graphics_demo) {
+	if (!forge_graphics_app) {
 		ClassDB::set_current_api(ClassDB::API_EDITOR);
 		register_editor_types();
 
@@ -3966,7 +3994,7 @@ Error Main::setup2(bool p_show_boot_logo) {
 	GLOBAL_DEF_BASIC("display/mouse_cursor/custom_image_hotspot", Vector2());
 	GLOBAL_DEF_BASIC("display/mouse_cursor/tooltip_position_offset", Point2(10, 10));
 
-	if (!forge_graphics_demo && String(GLOBAL_GET("display/mouse_cursor/custom_image")) != String()) {
+	if (!forge_graphics_app && String(GLOBAL_GET("display/mouse_cursor/custom_image")) != String()) {
 		Ref<Texture2D> cursor = ResourceLoader::load(
 				GLOBAL_GET("display/mouse_cursor/custom_image"));
 		if (cursor.is_valid()) {
@@ -3977,7 +4005,7 @@ Error Main::setup2(bool p_show_boot_logo) {
 
 	OS::get_singleton()->benchmark_begin_measure("Startup", "Finalize Setup");
 
-	if (!forge_graphics_demo) {
+	if (!forge_graphics_app) {
 		camera_server = CameraServer::create();
 
 		MAIN_PRINT("Main: Load Physics");
@@ -3990,10 +4018,31 @@ Error Main::setup2(bool p_show_boot_logo) {
 #endif // PHYSICS_3D_DISABLED
 
 		register_server_singletons();
+	} else {
+#ifndef NAVIGATION_2D_DISABLED
+		if (forge_graphics_app->has_capability(Forge::NativeGraphicsCapability::NAVIGATION_2D)) {
+			NavigationServer2DManager::initialize_server();
+		}
+#endif
+#ifndef NAVIGATION_3D_DISABLED
+		if (forge_graphics_app->has_capability(Forge::NativeGraphicsCapability::NAVIGATION_3D)) {
+			NavigationServer3DManager::initialize_server();
+		}
+#endif
+#ifndef PHYSICS_2D_DISABLED
+		if (forge_graphics_app->has_capability(Forge::NativeGraphicsCapability::PHYSICS_2D)) {
+			PhysicsServer2DManager::initialize_server();
+		}
+#endif
+#ifndef PHYSICS_3D_DISABLED
+		if (forge_graphics_app->has_capability(Forge::NativeGraphicsCapability::PHYSICS_3D)) {
+			PhysicsServer3DManager::initialize_server();
+		}
+#endif
 	}
 
 	// This loads global classes, so it must happen before custom loaders and savers are registered
-	if (!forge_graphics_demo) {
+	if (!forge_graphics_app) {
 		ScriptServer::init_languages();
 	}
 
@@ -4009,7 +4058,7 @@ Error Main::setup2(bool p_show_boot_logo) {
 #endif
 
 #ifndef FORGE_NATIVE_ONLY
-	if (!forge_graphics_demo) {
+	if (!forge_graphics_app) {
 		theme_db->initialize_theme();
 		audio_server->load_default_bus_layout();
 	}
@@ -4021,7 +4070,7 @@ Error Main::setup2(bool p_show_boot_logo) {
 	// after init'ing the ScriptServer, but also after init'ing the ThemeDB,
 	// for the C# docs generation in the bindings.
 	List<String> cmdline_args = OS::get_singleton()->get_cmdline_args();
-	if (!forge_graphics_demo) {
+	if (!forge_graphics_app) {
 		BindingsGenerator::handle_cmdline_args(cmdline_args);
 	}
 #endif
@@ -4034,7 +4083,7 @@ Error Main::setup2(bool p_show_boot_logo) {
 	}
 #endif
 
-	if (!project_manager && !forge_graphics_demo) {
+	if (!project_manager && !forge_graphics_app) {
 		// If not running the project manager, and now that the engine is
 		// able to load resources, load the global shader variables.
 		// If running on editor, don't load the textures because the editor
@@ -4184,30 +4233,34 @@ int Main::start() {
 
 #endif // FORGE_NATIVE_ONLY
 	main_timer_sync.init(OS::get_singleton()->get_ticks_usec());
-	if (forge_graphics_demo) {
+	if (forge_graphics_app) {
 		ERR_FAIL_COND_V_MSG(ClassDB::class_exists("Node") || ClassDB::class_exists("SceneTree") || ClassDB::class_exists("PackedScene") || ClassDB::has_method("Resource", "get_local_scene") || ScriptServer::get_language_count() != 0, EXIT_FAILURE, "Native graphics must start without scene classes or scripting languages.");
 #ifdef FORGE_NATIVE_ONLY
-		ERR_FAIL_COND_V_MSG(Variant::get_type_by_name("NodePath") != Variant::VARIANT_MAX || ProjectSettings::get_singleton()->has_setting("application/run/main_scene"), EXIT_FAILURE, "Native graphics must start without legacy scene data types or configuration.");
+		ERR_FAIL_COND_V_MSG(Variant::get_type_by_name("NodePath") != Variant::VARIANT_MAX || ProjectSettings::get_singleton()->has_setting("application/run/main_scene") || ClassDB::has_method("Resource", "set_local_to_scene"), EXIT_FAILURE, "Native graphics must start without legacy scene data types or configuration.");
 #endif
-		ERR_FAIL_COND_V_MSG(audio_server || camera_server, EXIT_FAILURE, "Native graphics has unrequested audio or camera capabilities.");
+		ERR_FAIL_COND_V_MSG((audio_server != nullptr) != forge_graphics_app->has_capability(Forge::NativeGraphicsCapability::AUDIO) || camera_server, EXIT_FAILURE, "Native graphics audio or camera capabilities do not match its declaration.");
 #ifndef XR_DISABLED
 		ERR_FAIL_COND_V_MSG(xr_server, EXIT_FAILURE, "Native graphics has an unrequested XR capability.");
 #endif
 #ifndef PHYSICS_2D_DISABLED
-		ERR_FAIL_COND_V_MSG(PhysicsServer2D::get_singleton(), EXIT_FAILURE, "Native graphics has an unrequested 2D physics capability.");
+		ERR_FAIL_COND_V_MSG((PhysicsServer2D::get_singleton() != nullptr) != forge_graphics_app->has_capability(Forge::NativeGraphicsCapability::PHYSICS_2D), EXIT_FAILURE, "Native graphics 2D physics capability does not match its declaration.");
 #endif
 #ifndef PHYSICS_3D_DISABLED
-		ERR_FAIL_COND_V_MSG(PhysicsServer3D::get_singleton(), EXIT_FAILURE, "Native graphics has an unrequested 3D physics capability.");
+		ERR_FAIL_COND_V_MSG((PhysicsServer3D::get_singleton() != nullptr) != forge_graphics_app->has_capability(Forge::NativeGraphicsCapability::PHYSICS_3D), EXIT_FAILURE, "Native graphics 3D physics capability does not match its declaration.");
 #endif
 #ifndef NAVIGATION_2D_DISABLED
-		ERR_FAIL_COND_V_MSG(NavigationServer2D::get_singleton(), EXIT_FAILURE, "Native graphics has an unrequested 2D navigation capability.");
+		ERR_FAIL_COND_V_MSG((NavigationServer2D::get_singleton() != nullptr) != forge_graphics_app->has_capability(Forge::NativeGraphicsCapability::NAVIGATION_2D), EXIT_FAILURE, "Native graphics 2D navigation capability does not match its declaration.");
 		ERR_FAIL_COND_V_MSG(ClassDB::class_exists("NavigationServer2D") && ClassDB::has_method("NavigationServer2D", "parse_source_geometry_data"), EXIT_FAILURE, "Native navigation must not expose scene geometry parsing.");
 #endif
 #ifndef NAVIGATION_3D_DISABLED
-		ERR_FAIL_COND_V_MSG(NavigationServer3D::get_singleton(), EXIT_FAILURE, "Native graphics has an unrequested 3D navigation capability.");
+		ERR_FAIL_COND_V_MSG((NavigationServer3D::get_singleton() != nullptr) != forge_graphics_app->has_capability(Forge::NativeGraphicsCapability::NAVIGATION_3D), EXIT_FAILURE, "Native graphics 3D navigation capability does not match its declaration.");
 		ERR_FAIL_COND_V_MSG(ClassDB::class_exists("NavigationServer3D") && ClassDB::has_method("NavigationServer3D", "parse_source_geometry_data"), EXIT_FAILURE, "Native navigation must not expose scene geometry parsing.");
 #endif
-		OS::get_singleton()->set_main_loop(Forge::create_native_graphics_loop());
+		if (DisplayServer::get_singleton()->has_feature(DisplayServerEnums::FEATURE_ICON)) {
+			Ref<Image> icon = memnew(Image(app_icon_png, sizeof(app_icon_png)));
+			DisplayServer::get_singleton()->set_icon(icon);
+		}
+		OS::get_singleton()->set_main_loop(Forge::create_native_graphics_loop(*forge_graphics_app));
 		last_ticks = OS::get_singleton()->get_ticks_usec();
 		GDExtensionManager::get_singleton()->startup();
 		OS::get_singleton()->benchmark_end_measure("Startup", "Main::Start");
@@ -5132,7 +5185,76 @@ bool Main::iterate_native_graphics() {
 
 	iterating++;
 	Input::get_singleton()->flush_buffered_events();
-	const bool application_exit = OS::get_singleton()->get_main_loop()->process(delta);
+	MainLoop *loop = OS::get_singleton()->get_main_loop();
+	bool application_exit = false;
+	if (forge_graphics_app->has_capability(Forge::NativeGraphicsCapability::PHYSICS_2D) || forge_graphics_app->has_capability(Forge::NativeGraphicsCapability::PHYSICS_3D) || forge_graphics_app->has_capability(Forge::NativeGraphicsCapability::NAVIGATION_2D) || forge_graphics_app->has_capability(Forge::NativeGraphicsCapability::NAVIGATION_3D)) {
+		const int ticks_per_second = Engine::get_singleton()->get_user_physics_ticks_per_second();
+		const double physics_step = 1.0 / ticks_per_second;
+		main_timer_sync.set_cpu_ticks_usec(ticks);
+		main_timer_sync.set_fixed_fps(fixed_fps);
+		const MainFrameTime advance = main_timer_sync.advance(physics_step, ticks_per_second);
+		const int steps = fixed_fps == -1 ? MIN(advance.physics_steps, Engine::get_singleton()->get_user_max_physics_steps_per_frame()) : advance.physics_steps;
+		for (int i = 0; i < steps && !application_exit; i++) {
+			Engine::get_singleton()->_in_physics = true;
+			Engine::get_singleton()->_physics_frames++;
+#ifndef PHYSICS_2D_DISABLED
+			if (forge_graphics_app->has_capability(Forge::NativeGraphicsCapability::PHYSICS_2D)) {
+				PhysicsServer2D::get_singleton()->sync();
+				PhysicsServer2D::get_singleton()->flush_queries();
+			}
+#endif
+#ifndef PHYSICS_3D_DISABLED
+			if (forge_graphics_app->has_capability(Forge::NativeGraphicsCapability::PHYSICS_3D)) {
+				PhysicsServer3D::get_singleton()->sync();
+				PhysicsServer3D::get_singleton()->flush_queries();
+			}
+#endif
+			application_exit = loop->physics_process(physics_step);
+#ifndef NAVIGATION_2D_DISABLED
+			if (!application_exit && forge_graphics_app->has_capability(Forge::NativeGraphicsCapability::NAVIGATION_2D)) {
+				NavigationServer2D::get_singleton()->physics_process(physics_step);
+			}
+#endif
+#ifndef NAVIGATION_3D_DISABLED
+			if (!application_exit && forge_graphics_app->has_capability(Forge::NativeGraphicsCapability::NAVIGATION_3D)) {
+				NavigationServer3D::get_singleton()->physics_process(physics_step);
+			}
+#endif
+#ifndef PHYSICS_2D_DISABLED
+			if (forge_graphics_app->has_capability(Forge::NativeGraphicsCapability::PHYSICS_2D)) {
+				PhysicsServer2D::get_singleton()->end_sync();
+				if (!application_exit) {
+					PhysicsServer2D::get_singleton()->step(physics_step);
+				}
+			}
+#endif
+#ifndef PHYSICS_3D_DISABLED
+			if (forge_graphics_app->has_capability(Forge::NativeGraphicsCapability::PHYSICS_3D)) {
+				PhysicsServer3D::get_singleton()->end_sync();
+				if (!application_exit) {
+					PhysicsServer3D::get_singleton()->step(physics_step);
+				}
+			}
+#endif
+			Engine::get_singleton()->_in_physics = false;
+		}
+	}
+#ifndef NAVIGATION_2D_DISABLED
+	if (!application_exit && forge_graphics_app->has_capability(Forge::NativeGraphicsCapability::NAVIGATION_2D)) {
+		NavigationServer2D::get_singleton()->process(delta);
+	}
+#endif
+#ifndef NAVIGATION_3D_DISABLED
+	if (!application_exit && forge_graphics_app->has_capability(Forge::NativeGraphicsCapability::NAVIGATION_3D)) {
+		NavigationServer3D::get_singleton()->process(delta);
+	}
+#endif
+	if (!application_exit) {
+		application_exit = loop->process(delta);
+	}
+	if (forge_graphics_app->has_capability(Forge::NativeGraphicsCapability::AUDIO)) {
+		audio_server->update();
+	}
 	message_queue->flush();
 	if (!application_exit) {
 		draw_frame(delta);
@@ -5152,7 +5274,7 @@ bool Main::iterate_native_graphics() {
 // to be set explicitly here (defaults to EXIT_SUCCESS).
 bool Main::iteration() {
 	GodotProfileZone("Main::iteration");
-	if (forge_graphics_demo) {
+	if (forge_graphics_app) {
 		return iterate_native_graphics();
 	}
 #ifdef FORGE_NATIVE_ONLY
@@ -5490,7 +5612,7 @@ void Main::cleanup(bool p_force) {
 
 	ResourceLoader::clear_translation_remaps();
 
-	if (!forge_graphics_demo) {
+	if (!forge_graphics_app) {
 		WorkerThreadPool::get_singleton()->exit_languages_threads();
 		ScriptServer::finish_languages();
 	}
@@ -5512,7 +5634,7 @@ void Main::cleanup(bool p_force) {
 #endif // XR_DISABLED
 
 #ifdef TOOLS_ENABLED
-	if (!forge_graphics_demo) {
+	if (!forge_graphics_app) {
 		GDExtensionManager::get_singleton()->deinitialize_extensions(GDExtension::INITIALIZATION_LEVEL_EDITOR);
 		uninitialize_modules(MODULE_INITIALIZATION_LEVEL_EDITOR);
 		unregister_editor_types();
@@ -5521,14 +5643,18 @@ void Main::cleanup(bool p_force) {
 
 	ImageLoader::cleanup();
 
-	if (!forge_graphics_demo) {
+#ifdef FORGE_NATIVE_ONLY
+	uninitialize_modules(MODULE_INITIALIZATION_LEVEL_SCENE, false);
+#else
+	if (!forge_graphics_app) {
 		GDExtensionManager::get_singleton()->deinitialize_extensions(GDExtension::INITIALIZATION_LEVEL_SCENE);
 		uninitialize_modules(MODULE_INITIALIZATION_LEVEL_SCENE);
 	}
+#endif
 
 	unregister_platform_apis();
 #ifndef FORGE_NATIVE_ONLY
-	if (!forge_graphics_demo) {
+	if (!forge_graphics_app) {
 		unregister_driver_types();
 		unregister_scene_types();
 		finalize_theme_db();
@@ -5537,31 +5663,31 @@ void Main::cleanup(bool p_force) {
 
 // Before deinitializing server extensions, finalize servers which may be loaded as extensions.
 #ifndef NAVIGATION_2D_DISABLED
-	if (!forge_graphics_demo) {
+	if (NavigationServer2D::get_singleton()) {
 		NavigationServer2DManager::finalize_server();
 	}
 	NavigationServer2DManager::finalize_server_manager();
 #endif // NAVIGATION_2D_DISABLED
 #ifndef NAVIGATION_3D_DISABLED
-	if (!forge_graphics_demo) {
+	if (NavigationServer3D::get_singleton()) {
 		NavigationServer3DManager::finalize_server();
 	}
 	NavigationServer3DManager::finalize_server_manager();
 #endif // NAVIGATION_3D_DISABLED
 
 #ifndef PHYSICS_2D_DISABLED
-	if (!forge_graphics_demo) {
+	if (PhysicsServer2D::get_singleton()) {
 		PhysicsServer2DManager::finalize_server();
 	}
 #endif // PHYSICS_2D_DISABLED
 #ifndef PHYSICS_3D_DISABLED
-	if (!forge_graphics_demo) {
+	if (PhysicsServer3D::get_singleton()) {
 		PhysicsServer3DManager::finalize_server();
 	}
 #endif // PHYSICS_3D_DISABLED
 
 	GDExtensionManager::get_singleton()->deinitialize_extensions(GDExtension::INITIALIZATION_LEVEL_SERVERS);
-	uninitialize_modules(MODULE_INITIALIZATION_LEVEL_SERVERS, !forge_graphics_demo);
+	uninitialize_modules(MODULE_INITIALIZATION_LEVEL_SERVERS, !forge_graphics_app);
 	unregister_server_types();
 
 #ifdef DEBUG_ENABLED
