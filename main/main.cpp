@@ -490,6 +490,19 @@ void Main::print_help(const char *p_binary) {
 	print_help_copyright("(c) 2014-present Godot Engine contributors. (c) 2007-present Juan Linietsky, Ariel Manzur.");
 
 	print_help_title("Usage");
+#ifdef FORGE_NATIVE_ONLY
+	OS::get_singleton()->print("  %s --forge-run <application> [arguments]\n", p_binary);
+	print_help_title("Native applications");
+	print_help_option("--forge-run word-count [text ...]", "Count words in command-line arguments.\n");
+	print_help_option("--forge-run graphics-demo", "Run the native graphical application.\n");
+	print_help_title("General options");
+	print_help_option("-h, --help", "Display this help message.\n");
+	print_help_option("--version", "Display the version string.\n");
+	print_help_option("--headless", "Run graphics without a display or audio device.\n");
+	print_help_option("--quit-after <int>", "Exit after the given number of iterations.\n");
+	print_help_option("--display-driver <driver>", "Select the display driver.\n");
+	print_help_option("--rendering-method <method>", "Select the rendering method.\n");
+#else
 	OS::get_singleton()->print("  %s \u001b[96m[options] [path to \"project.godot\" file]\u001b[0m\n", p_binary);
 
 #if defined(TOOLS_ENABLED)
@@ -700,6 +713,7 @@ void Main::print_help(const char *p_binary) {
 	print_help_option("--test [--help]", "Run unit tests. Use --test --help for more information.\n");
 #endif // TESTS_ENABLED
 	OS::get_singleton()->print("\n");
+#endif // FORGE_NATIVE_ONLY
 }
 
 #ifndef TESTS_ENABLED
@@ -2325,9 +2339,11 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 		ResourceUID::get_singleton()->enable_reverse_cache();
 	}
 	ResourceUID::get_singleton()->load_from_cache(true); // Load UUIDs from cache.
+#ifndef FORGE_NATIVE_ONLY
 	if (!forge_graphics_demo) {
 		ProjectSettings::get_singleton()->fix_autoload_paths(); // Handles autoloads saved as UID.
 	}
+#endif
 
 	if (ProjectSettings::get_singleton()->has_custom_feature("dedicated_server")) {
 		audio_driver = NULL_AUDIO_DRIVER;
@@ -2391,6 +2407,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 		OS::get_singleton()->add_logger(memnew(RotatedFileLogger(base_path, max_files)));
 	}
 
+#ifndef FORGE_NATIVE_ONLY
 	if (!forge_graphics_demo && main_args.is_empty() && String(GLOBAL_GET("application/run/main_scene")) == "") {
 #ifdef TOOLS_ENABLED
 		if (!editor && !project_manager) {
@@ -2403,6 +2420,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 		}
 #endif
 	}
+#endif
 
 	if (editor || project_manager) {
 		Engine::get_singleton()->set_editor_hint(true);
@@ -4168,6 +4186,9 @@ int Main::start() {
 	main_timer_sync.init(OS::get_singleton()->get_ticks_usec());
 	if (forge_graphics_demo) {
 		ERR_FAIL_COND_V_MSG(ClassDB::class_exists("Node") || ClassDB::class_exists("SceneTree") || ClassDB::class_exists("PackedScene") || ClassDB::has_method("Resource", "get_local_scene") || ScriptServer::get_language_count() != 0, EXIT_FAILURE, "Native graphics must start without scene classes or scripting languages.");
+#ifdef FORGE_NATIVE_ONLY
+		ERR_FAIL_COND_V_MSG(Variant::get_type_by_name("NodePath") != Variant::VARIANT_MAX || ProjectSettings::get_singleton()->has_setting("application/run/main_scene"), EXIT_FAILURE, "Native graphics must start without legacy scene data types or configuration.");
+#endif
 		ERR_FAIL_COND_V_MSG(audio_server || camera_server, EXIT_FAILURE, "Native graphics has unrequested audio or camera capabilities.");
 #ifndef XR_DISABLED
 		ERR_FAIL_COND_V_MSG(xr_server, EXIT_FAILURE, "Native graphics has an unrequested XR capability.");

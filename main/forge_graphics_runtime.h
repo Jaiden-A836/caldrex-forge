@@ -30,12 +30,56 @@
 
 #pragma once
 
+#include "core/math/color.h"
+#include "core/math/rect2.h"
+#include "core/math/vector2i.h"
+#include "core/os/keyboard.h"
+#include "core/templates/rid.h"
+
+class Input;
 class MainLoop;
 class ProjectSettings;
+class RenderingServer;
 
 namespace Forge {
 
+struct KeyEvent {
+	Key key;
+	bool pressed;
+	bool repeated;
+};
+
+struct PointerEvent {
+	Vector2 position;
+};
+
+struct GraphicsContext {
+	RenderingServer &rendering;
+	Input &input;
+	RID canvas_item;
+	Size2i size;
+	Vector2 pointer;
+	uint64_t rendered_frames = 0;
+	bool close_requested = false;
+
+	void rectangle(const Rect2 &p_bounds, const Color &p_color) const;
+	bool is_key_pressed(Key p_key) const;
+};
+
+class NativeGraphicsApplication {
+public:
+	virtual void startup(GraphicsContext &p_context) = 0;
+	virtual void update(GraphicsContext &p_context, double p_delta) = 0;
+	virtual void render(const GraphicsContext &p_context) = 0;
+	virtual void key_event(GraphicsContext &p_context, const KeyEvent &p_event) {}
+	virtual void pointer_event(GraphicsContext &p_context, const PointerEvent &p_event) {}
+	virtual void shutdown(GraphicsContext &p_context) = 0;
+	virtual ~NativeGraphicsApplication() = default;
+};
+
 void configure_native_graphics(ProjectSettings &p_settings);
+// The loop owns the application, which must be allocated using memnew.
+MainLoop *create_graphics_loop(NativeGraphicsApplication *p_application);
 MainLoop *create_native_graphics_loop();
 
 } // namespace Forge
