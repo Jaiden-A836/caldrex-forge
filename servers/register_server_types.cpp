@@ -32,6 +32,8 @@
 
 #include "core/config/engine.h"
 #include "core/config/project_settings.h"
+#include "core/io/resource_loader.h"
+#include "core/io/resource_saver.h"
 #include "core/object/callable_mp.h"
 #include "core/object/class_db.h"
 #include "core/os/os.h"
@@ -54,6 +56,12 @@
 #include "servers/audio/effects/audio_effect_reverb.h"
 #include "servers/audio/effects/audio_effect_spectrum_analyzer.h"
 #include "servers/audio/effects/audio_effect_stereo_enhance.h"
+#include "servers/audio/resources/audio_stream.h"
+#include "servers/audio/resources/audio_stream_generator.h"
+#include "servers/audio/resources/audio_stream_microphone.h"
+#include "servers/audio/resources/audio_stream_polyphonic.h"
+#include "servers/audio/resources/audio_stream_randomizer.h"
+#include "servers/audio/resources/audio_stream_wav.h"
 #include "servers/camera/camera_feed.h"
 #include "servers/camera/camera_server.h"
 #include "servers/debugger/servers_debugger.h"
@@ -72,6 +80,12 @@
 #include "servers/rendering/rendering_device_binds.h"
 #endif // RD_ENABLED
 #include "servers/rendering/rendering_server.h"
+#include "servers/rendering/resources/bit_map.h"
+#include "servers/rendering/resources/image_texture.h"
+#include "servers/rendering/resources/placeholder_textures.h"
+#include "servers/rendering/resources/shader_include.h"
+#include "servers/rendering/resources/shader_include_resource_format.h"
+#include "servers/rendering/resources/texture.h"
 #include "servers/rendering/shader_include_db.h"
 #include "servers/rendering/shader_types.h"
 #include "servers/rendering/storage/render_data.h"
@@ -88,6 +102,7 @@
 
 // 2D physics and navigation.
 #ifndef NAVIGATION_2D_DISABLED
+#include "servers/navigation_2d/navigation_mesh_source_geometry_data_2d.h"
 #include "servers/navigation_2d/navigation_path_query_parameters_2d.h"
 #include "servers/navigation_2d/navigation_path_query_result_2d.h"
 #include "servers/navigation_2d/navigation_server_2d.h"
@@ -128,6 +143,9 @@
 #endif // XR_DISABLED
 
 ShaderTypes *shader_types = nullptr;
+
+static Ref<ResourceFormatSaverShaderInclude> resource_saver_shader_include;
+static Ref<ResourceFormatLoaderShaderInclude> resource_loader_shader_include;
 
 #ifndef PHYSICS_2D_DISABLED
 static PhysicsServer2D *_create_dummy_physics_server_2d() {
@@ -173,6 +191,31 @@ void register_server_types() {
 	GDREGISTER_ABSTRACT_CLASS(AccessibilityServer);
 	GDREGISTER_ABSTRACT_CLASS(DisplayServer);
 	GDREGISTER_ABSTRACT_CLASS(RenderingServer);
+	GDREGISTER_VIRTUAL_CLASS(Texture);
+	GDREGISTER_VIRTUAL_CLASS(Texture2D);
+	GDREGISTER_VIRTUAL_CLASS(TextureLayered);
+	GDREGISTER_VIRTUAL_CLASS(Texture3D);
+	GDREGISTER_CLASS(BitMap);
+	GDREGISTER_CLASS(ImageTexture);
+	GDREGISTER_ABSTRACT_CLASS(ImageTextureLayered);
+	GDREGISTER_CLASS(ImageTexture3D);
+	GDREGISTER_CLASS(Texture2DArray);
+	GDREGISTER_CLASS(Cubemap);
+	GDREGISTER_CLASS(CubemapArray);
+	GDREGISTER_CLASS(PlaceholderTexture2D);
+	GDREGISTER_CLASS(PlaceholderTexture3D);
+	GDREGISTER_ABSTRACT_CLASS(PlaceholderTextureLayered);
+	GDREGISTER_CLASS(PlaceholderTexture2DArray);
+	GDREGISTER_CLASS(PlaceholderCubemap);
+	GDREGISTER_CLASS(PlaceholderCubemapArray);
+	GDREGISTER_CLASS(ShaderInclude);
+	if constexpr (GD_IS_CLASS_ENABLED(ShaderInclude)) {
+		resource_saver_shader_include.instantiate();
+		ResourceSaver::add_resource_format_saver(resource_saver_shader_include, true);
+
+		resource_loader_shader_include.instantiate();
+		ResourceLoader::add_resource_format_loader(resource_loader_shader_include, true);
+	}
 
 	GDREGISTER_CLASS(AudioServer);
 	GDREGISTER_NATIVE_STRUCT(AudioFrame, "float left;float right");
@@ -188,6 +231,16 @@ void register_server_types() {
 	GDREGISTER_CLASS(AudioEffectEQ);
 	GDREGISTER_CLASS(AudioEffectFilter);
 	GDREGISTER_CLASS(AudioBusLayout);
+	GDREGISTER_CLASS(AudioStream);
+	GDREGISTER_CLASS(AudioStreamPlayback);
+	GDREGISTER_VIRTUAL_CLASS(AudioStreamPlaybackResampled);
+	GDREGISTER_CLASS(AudioStreamWAV);
+	GDREGISTER_CLASS(AudioStreamMicrophone);
+	GDREGISTER_CLASS(AudioStreamPolyphonic);
+	GDREGISTER_CLASS(AudioStreamRandomizer);
+	GDREGISTER_CLASS(AudioStreamGenerator);
+	GDREGISTER_ABSTRACT_CLASS(AudioStreamGeneratorPlayback);
+	GDREGISTER_ABSTRACT_CLASS(AudioStreamPlaybackPolyphonic);
 
 	{
 		//audio effects
@@ -284,6 +337,7 @@ void register_server_types() {
 	Engine::get_singleton()->add_singleton(Engine::Singleton("NavigationServer2DManager", NavigationServer2DManager::get_singleton(), "NavigationServer2DManager"));
 
 	GDREGISTER_ABSTRACT_CLASS(NavigationServer2D);
+	GDREGISTER_CLASS(NavigationMeshSourceGeometryData2D);
 	GDREGISTER_CLASS(NavigationPathQueryParameters2D);
 	GDREGISTER_CLASS(NavigationPathQueryResult2D);
 
@@ -403,6 +457,14 @@ void unregister_server_types() {
 #ifdef DEBUG_ENABLED
 	ServersDebugger::deinitialize();
 #endif
+	if constexpr (GD_IS_CLASS_ENABLED(ShaderInclude)) {
+		ResourceSaver::remove_resource_format_saver(resource_saver_shader_include);
+		resource_saver_shader_include.unref();
+
+		ResourceLoader::remove_resource_format_loader(resource_loader_shader_include);
+		resource_loader_shader_include.unref();
+	}
+
 	memdelete(shader_types);
 	if constexpr (GD_IS_CLASS_ENABLED(MovieWriterPNGWAV)) {
 		memdelete(writer_pngwav);
