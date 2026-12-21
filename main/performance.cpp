@@ -33,10 +33,13 @@
 
 #include "core/config/engine.h"
 #include "core/object/class_db.h"
+#include "core/object/message_queue.h"
 #include "core/os/os.h"
 #include "core/variant/typed_array.h"
+#ifndef FORGE_NATIVE_ONLY
 #include "scene/main/node.h"
 #include "scene/main/scene_tree.h"
+#endif
 #include "servers/audio/audio_server.h"
 #include "servers/rendering/rendering_server.h"
 
@@ -153,16 +156,20 @@ void Performance::_bind_methods() {
 }
 
 int Performance::_get_node_count() const {
+#ifdef FORGE_NATIVE_ONLY
+	return 0;
+#else
 	MainLoop *ml = OS::get_singleton()->get_main_loop();
 	SceneTree *sml = Object::cast_to<SceneTree>(ml);
 	if (!sml) {
 		return 0;
 	}
 	return sml->get_node_count();
+#endif
 }
 
 int Performance::_get_orphan_node_count() const {
-#ifdef DEBUG_ENABLED
+#if defined(DEBUG_ENABLED) && !defined(FORGE_NATIVE_ONLY)
 	const int total_node_count = Node::total_node_count.get();
 	const int orphan_node_count = total_node_count - _get_node_count();
 	return orphan_node_count;

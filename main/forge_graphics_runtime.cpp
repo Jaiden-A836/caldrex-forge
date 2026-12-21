@@ -37,6 +37,7 @@
 #include "core/os/os.h"
 #include "servers/display/display_server.h"
 #include "servers/rendering/rendering_server.h"
+#include "servers/rendering/resources/material.h"
 
 namespace Forge {
 
@@ -63,6 +64,7 @@ struct GraphicsContext {
 	Size2i size;
 	Vector2 pointer;
 	Vector2 marker;
+	Ref<ShaderMaterial> material;
 	uint64_t rendered_frames = 0;
 	bool close_requested = false;
 
@@ -86,7 +88,7 @@ class GraphicsLoop final : public MainLoop {
 	DisplayServer &display = *DisplayServer::get_singleton();
 	RID viewport;
 	RID canvas;
-	GraphicsContext context = { rendering, RID(), Size2i(), Vector2(), Vector2() };
+	GraphicsContext context = { rendering, RID(), Size2i(), Vector2(), Vector2(), Ref<ShaderMaterial>() };
 
 	void window_event(int p_event) {
 		if (p_event == DisplayServerEnums::WINDOW_EVENT_CLOSE_REQUEST) {
@@ -156,6 +158,12 @@ public:
 
 static void startup(GraphicsContext &p_context) {
 	p_context.marker = p_context.pointer;
+	Ref<Shader> shader;
+	shader.instantiate();
+	shader->set_code("shader_type canvas_item; void fragment() { COLOR.rgb *= vec3(1.0, 0.95, 0.9); }");
+	p_context.material.instantiate();
+	p_context.material->set_shader(shader);
+	p_context.rendering.canvas_item_set_material(p_context.canvas_item, p_context.material->get_rid());
 	OS::get_singleton()->print("Caldrex Forge graphics: startup\n");
 }
 
@@ -179,6 +187,8 @@ static void pointer_event(GraphicsContext &p_context, const PointerEvent &p_even
 }
 
 static void shutdown(GraphicsContext &p_context) {
+	p_context.rendering.canvas_item_set_material(p_context.canvas_item, RID());
+	p_context.material.unref();
 	OS::get_singleton()->print("Caldrex Forge graphics: shutdown after %s frames\n", String::num_uint64(p_context.rendered_frames).utf8().get_data());
 }
 

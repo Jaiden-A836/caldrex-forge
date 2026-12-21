@@ -68,11 +68,14 @@
 #include "main/main_timer_sync.h"
 #include "main/performance.h"
 #include "main/splash.gen.h"
+#ifndef FORGE_NATIVE_ONLY
 #include "scene/main/scene_tree.h"
 #include "scene/main/window.h"
 #include "scene/register_scene_types.h"
 #include "scene/resources/packed_scene.h"
 #include "scene/theme/theme_db.h"
+#endif // FORGE_NATIVE_ONLY
+#include "core/os/main_loop.h"
 #include "servers/audio/audio_driver_dummy.h"
 #include "servers/audio/audio_server.h"
 #include "servers/camera/camera_server.h"
@@ -83,6 +86,7 @@
 #include "servers/rendering/rendering_device.h"
 #include "servers/rendering/rendering_server.h"
 #include "servers/rendering/rendering_server_default.h"
+#include "servers/rendering/resources/texture.h"
 #include "servers/text/text_server.h"
 #include "servers/text/text_server_dummy.h"
 
@@ -189,7 +193,9 @@ static AccessibilityServer *accessibility_server = nullptr;
 static DisplayServer *display_server = nullptr;
 static RenderingServer *rendering_server = nullptr;
 static TextServerManager *tsman = nullptr;
+#ifndef FORGE_NATIVE_ONLY
 static ThemeDB *theme_db = nullptr;
+#endif
 #ifndef XR_DISABLED
 static XRServer *xr_server = nullptr;
 #endif // XR_DISABLED
@@ -234,7 +240,9 @@ static int converter_max_line_length = 100000;
 
 HashMap<Main::CLIScope, Vector<String>> forwardable_cli_arguments;
 #endif
+#ifndef FORGE_NATIVE_ONLY
 static bool single_threaded_scene = false;
+#endif
 
 // Display
 
@@ -369,6 +377,7 @@ void finalize_display() {
 	accessibility_server = nullptr;
 }
 
+#ifndef FORGE_NATIVE_ONLY
 void initialize_theme_db() {
 	theme_db = memnew(ThemeDB);
 }
@@ -378,6 +387,7 @@ void finalize_theme_db() {
 	theme_db = nullptr;
 }
 
+#endif // FORGE_NATIVE_ONLY
 //#define DEBUG_INIT
 #ifdef DEBUG_INIT
 #define MAIN_PRINT(m_txt) print_line(m_txt)
@@ -712,6 +722,7 @@ Error Main::test_setup() {
 	engine = memnew(Engine);
 
 	Resource::set_legacy_scene_method_binder(bind_legacy_scene_resource_methods);
+	configure_legacy_scene_navigation_bindings(true);
 	register_core_types();
 	register_core_driver_types();
 
@@ -1028,7 +1039,10 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 
 	MAIN_PRINT("Main: Initialize CORE");
 
+#ifndef FORGE_NATIVE_ONLY
 	Resource::set_legacy_scene_method_binder(forge_graphics_demo ? nullptr : bind_legacy_scene_resource_methods);
+	configure_legacy_scene_navigation_bindings(!forge_graphics_demo);
+#endif // FORGE_NATIVE_ONLY
 	register_core_types();
 	register_core_driver_types();
 
@@ -2104,6 +2118,12 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 	}
 #endif // DEBUG_ENABLED
 
+#ifdef FORGE_NATIVE_ONLY
+	if (!forge_graphics_demo) {
+		ERR_PRINT("Choose a native application using --forge-run.");
+		goto error;
+	}
+#endif
 	OS::get_singleton()->_in_editor = editor;
 	if (forge_graphics_demo) {
 		Forge::configure_native_graphics(*globals);
@@ -2771,6 +2791,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 			window_flags |= DisplayServerEnums::WINDOW_FLAG_SHARP_CORNERS_BIT;
 		}
 		window_mode = (DisplayServerEnums::WindowMode)(GLOBAL_GET("display/window/size/mode").operator int());
+#ifndef FORGE_NATIVE_ONLY
 		int initial_position_type = GLOBAL_GET("display/window/size/initial_position_type").operator int();
 		if (initial_position_type == Window::WINDOW_INITIAL_POSITION_ABSOLUTE) { // Absolute.
 			if (!init_use_custom_pos) {
@@ -2798,6 +2819,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 				init_use_custom_screen = true;
 			}
 		}
+#endif // FORGE_NATIVE_ONLY
 	}
 
 	OS::get_singleton()->_allow_hidpi = GLOBAL_DEF("display/window/dpi/allow_hidpi", true);
@@ -3847,6 +3869,7 @@ Error Main::setup2(bool p_show_boot_logo) {
 		OS::get_singleton()->benchmark_end_measure("Startup", "Text Server");
 	}
 
+#ifndef FORGE_NATIVE_ONLY
 	MAIN_PRINT("Main: Load Scene Types");
 
 	OS::get_singleton()->benchmark_begin_measure("Startup", "Scene");
@@ -3893,6 +3916,7 @@ Error Main::setup2(bool p_show_boot_logo) {
 		}
 	}
 	OS::get_singleton()->benchmark_end_measure("Startup", "Scene");
+#endif // FORGE_NATIVE_ONLY
 
 #ifdef TOOLS_ENABLED
 	if (!forge_graphics_demo) {
@@ -3966,10 +3990,12 @@ Error Main::setup2(bool p_show_boot_logo) {
 
 #endif
 
+#ifndef FORGE_NATIVE_ONLY
 	if (!forge_graphics_demo) {
 		theme_db->initialize_theme();
 		audio_server->load_default_bus_layout();
 	}
+#endif // FORGE_NATIVE_ONLY
 
 #if defined(MODULE_MONO_ENABLED) && defined(TOOLS_ENABLED)
 	// Hacky to have it here, but we don't have good facility yet to let modules
@@ -4111,6 +4137,7 @@ int Main::start() {
 
 	ERR_FAIL_COND_V(!_start_success, EXIT_FAILURE);
 
+#ifndef FORGE_NATIVE_ONLY
 	bool has_icon = false;
 	String positional_arg;
 	String game_path;
@@ -4137,6 +4164,7 @@ int Main::start() {
 #endif // DISABLE_DEPRECATED
 #endif // TOOLS_ENABLED
 
+#endif // FORGE_NATIVE_ONLY
 	main_timer_sync.init(OS::get_singleton()->get_ticks_usec());
 	if (forge_graphics_demo) {
 		ERR_FAIL_COND_V_MSG(ClassDB::class_exists("Node") || ClassDB::class_exists("SceneTree") || ClassDB::class_exists("PackedScene") || ClassDB::has_method("Resource", "get_local_scene") || ScriptServer::get_language_count() != 0, EXIT_FAILURE, "Native graphics must start without scene classes or scripting languages.");
@@ -4152,9 +4180,11 @@ int Main::start() {
 #endif
 #ifndef NAVIGATION_2D_DISABLED
 		ERR_FAIL_COND_V_MSG(NavigationServer2D::get_singleton(), EXIT_FAILURE, "Native graphics has an unrequested 2D navigation capability.");
+		ERR_FAIL_COND_V_MSG(ClassDB::class_exists("NavigationServer2D") && ClassDB::has_method("NavigationServer2D", "parse_source_geometry_data"), EXIT_FAILURE, "Native navigation must not expose scene geometry parsing.");
 #endif
 #ifndef NAVIGATION_3D_DISABLED
 		ERR_FAIL_COND_V_MSG(NavigationServer3D::get_singleton(), EXIT_FAILURE, "Native graphics has an unrequested 3D navigation capability.");
+		ERR_FAIL_COND_V_MSG(ClassDB::class_exists("NavigationServer3D") && ClassDB::has_method("NavigationServer3D", "parse_source_geometry_data"), EXIT_FAILURE, "Native navigation must not expose scene geometry parsing.");
 #endif
 		OS::get_singleton()->set_main_loop(Forge::create_native_graphics_loop());
 		last_ticks = OS::get_singleton()->get_ticks_usec();
@@ -4162,6 +4192,9 @@ int Main::start() {
 		OS::get_singleton()->benchmark_end_measure("Startup", "Main::Start");
 		return EXIT_SUCCESS;
 	}
+#ifdef FORGE_NATIVE_ONLY
+	return EXIT_FAILURE;
+#else
 	List<String> args = OS::get_singleton()->get_cmdline_args();
 
 	for (List<String>::Element *E = args.front(); E; E = E->next()) {
@@ -5009,6 +5042,7 @@ int Main::start() {
 	OS::get_singleton()->benchmark_dump();
 
 	return EXIT_SUCCESS;
+#endif // FORGE_NATIVE_ONLY
 }
 
 /* Main iteration
@@ -5032,10 +5066,12 @@ bool Main::is_iterating() {
 	return iterating > 0;
 }
 
+#ifndef FORGE_NATIVE_ONLY
 // For performance metrics.
 static uint64_t physics_process_max = 0;
 static uint64_t process_max = 0;
 static uint64_t navigation_process_max = 0;
+#endif
 
 void Main::draw_frame(double p_delta) {
 	GodotProfileZoneGroupedFirst(_profile_zone, "RenderingServer::sync");
@@ -5098,6 +5134,9 @@ bool Main::iteration() {
 	if (forge_graphics_demo) {
 		return iterate_native_graphics();
 	}
+#ifdef FORGE_NATIVE_ONLY
+	return true;
+#else
 	GodotProfileZoneGroupedFirst(_profile_zone, "prepare");
 	iterating++;
 
@@ -5362,6 +5401,7 @@ bool Main::iteration() {
 #endif
 
 	return exit;
+#endif // FORGE_NATIVE_ONLY
 }
 
 void Main::force_redraw() {
@@ -5466,11 +5506,13 @@ void Main::cleanup(bool p_force) {
 	}
 
 	unregister_platform_apis();
+#ifndef FORGE_NATIVE_ONLY
 	if (!forge_graphics_demo) {
 		unregister_driver_types();
 		unregister_scene_types();
 		finalize_theme_db();
 	}
+#endif // FORGE_NATIVE_ONLY
 
 // Before deinitializing server extensions, finalize servers which may be loaded as extensions.
 #ifndef NAVIGATION_2D_DISABLED
