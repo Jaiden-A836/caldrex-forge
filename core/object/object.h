@@ -687,6 +687,7 @@ public:
 	Variant get_indexed(const Vector<StringName> &p_names, bool *r_valid = nullptr) const;
 
 	void get_property_list(List<PropertyInfo> *p_list, bool p_reversed = false) const;
+	Variant get_default_property_value(const StringName &p_property, const Variant &p_script_override = Variant(), bool p_update_exports = false, bool *r_is_valid = nullptr, bool *r_is_class_default = nullptr) const;
 	void validate_property(PropertyInfo &p_property) const;
 	bool property_can_revert(const StringName &p_name) const;
 	Variant property_get_revert(const StringName &p_name) const;
