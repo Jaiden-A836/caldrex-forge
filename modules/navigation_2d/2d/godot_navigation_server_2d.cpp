@@ -31,7 +31,9 @@
 #include "godot_navigation_server_2d.h"
 
 #include "core/os/mutex.h"
+#ifndef FORGE_NATIVE_ONLY
 #include "scene/main/node.h"
+#endif
 #include "servers/navigation_2d/navigation_mesh_source_geometry_data_2d.h"
 
 #include <cstdint>
@@ -109,6 +111,7 @@ void GodotNavigationServer2D::finish() {
 	// TODO
 }
 
+#ifndef FORGE_NATIVE_ONLY
 void GodotNavigationServer2D::parse_source_geometry_data(const Ref<NavigationPolygon> &p_navigation_mesh, const Ref<NavigationMeshSourceGeometryData2D> &p_source_geometry_data, Node *p_root_node, const Callable &p_callback) {
 	ERR_FAIL_COND_MSG(!Thread::is_main_thread(), "The SceneTree can only be parsed on the main thread. Call this function from the main thread or use call_deferred().");
 	ERR_FAIL_COND_MSG(p_navigation_mesh.is_null(), "Invalid navigation polygon.");
@@ -120,6 +123,7 @@ void GodotNavigationServer2D::parse_source_geometry_data(const Ref<NavigationPol
 	NavMeshGenerator2D::get_singleton()->parse_source_geometry_data(p_navigation_mesh, p_source_geometry_data, p_root_node, p_callback);
 #endif // CLIPPER2_ENABLED
 }
+#endif
 
 void GodotNavigationServer2D::bake_from_source_geometry_data(const Ref<NavigationPolygon> &p_navigation_mesh, const Ref<NavigationMeshSourceGeometryData2D> &p_source_geometry_data, const Callable &p_callback) {
 	ERR_FAIL_COND_MSG(p_navigation_mesh.is_null(), "Invalid navigation polygon.");

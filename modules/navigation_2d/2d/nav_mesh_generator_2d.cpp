@@ -33,9 +33,11 @@
 #include "nav_mesh_generator_2d.h"
 
 #include "core/config/project_settings.h"
+#ifndef FORGE_NATIVE_ONLY
 #include "scene/2d/node_2d.h"
 #include "scene/main/node.h"
 #include "scene/main/scene_tree.h"
+#endif
 #include "servers/navigation_2d/navigation_mesh_source_geometry_data_2d.h"
 #include "servers/navigation_2d/navigation_polygon.h"
 
@@ -131,6 +133,7 @@ void NavMeshGenerator2D::finish() {
 	cleanup();
 }
 
+#ifndef FORGE_NATIVE_ONLY
 void NavMeshGenerator2D::parse_source_geometry_data(Ref<NavigationPolygon> p_navigation_mesh, Ref<NavigationMeshSourceGeometryData2D> p_source_geometry_data, Node *p_root_node, const Callable &p_callback) {
 	ERR_FAIL_COND(!Thread::is_main_thread());
 	ERR_FAIL_COND(p_navigation_mesh.is_null());
@@ -144,6 +147,7 @@ void NavMeshGenerator2D::parse_source_geometry_data(Ref<NavigationPolygon> p_nav
 		generator_emit_callback(p_callback);
 	}
 }
+#endif
 
 void NavMeshGenerator2D::bake_from_source_geometry_data(Ref<NavigationPolygon> p_navigation_mesh, Ref<NavigationMeshSourceGeometryData2D> p_source_geometry_data, const Callable &p_callback) {
 	ERR_FAIL_COND(p_navigation_mesh.is_null());
@@ -226,6 +230,7 @@ void NavMeshGenerator2D::generator_thread_bake(void *p_arg) {
 	generator_task->status = NavMeshGeneratorTask2D::TaskStatus::BAKING_FINISHED;
 }
 
+#ifndef FORGE_NATIVE_ONLY
 void NavMeshGenerator2D::generator_parse_geometry_node(Ref<NavigationPolygon> p_navigation_mesh, Ref<NavigationMeshSourceGeometryData2D> p_source_geometry_data, Node *p_node, bool p_recurse_children) {
 	generator_parsers_rwlock.read_lock();
 	for (const NavMeshGeometryParser2D *parser : generator_parsers) {
@@ -242,12 +247,14 @@ void NavMeshGenerator2D::generator_parse_geometry_node(Ref<NavigationPolygon> p_
 		}
 	}
 }
+#endif
 
 void NavMeshGenerator2D::set_generator_parsers(const LocalVector<NavMeshGeometryParser2D *> &p_parsers) {
 	RWLockWrite write_lock(generator_parsers_rwlock);
 	generator_parsers = p_parsers;
 }
 
+#ifndef FORGE_NATIVE_ONLY
 void NavMeshGenerator2D::generator_parse_source_geometry_data(Ref<NavigationPolygon> p_navigation_mesh, Ref<NavigationMeshSourceGeometryData2D> p_source_geometry_data, Node *p_root_node) {
 	Vector<Node *> parse_nodes;
 
@@ -271,6 +278,7 @@ void NavMeshGenerator2D::generator_parse_source_geometry_data(Ref<NavigationPoly
 		generator_parse_geometry_node(p_navigation_mesh, p_source_geometry_data, E, recurse_children);
 	}
 }
+#endif
 
 static void generator_recursive_process_polytree_items(List<TPPLPoly> &p_tppl_in_polygon, const Clipper2Lib::PolyPathD *p_polypath_item) {
 	using namespace Clipper2Lib;
