@@ -61,7 +61,20 @@ import scu_builders
 from misc.utility.color import is_stderr_color, print_error, print_info, print_warning
 from platform_methods import architecture_aliases, architectures, compatibility_platform_aliases
 
-if ARGUMENTS.get("target", "editor") == "editor":
+# A plain desktop build is the code-first runtime. Explicit editor and template
+# targets remain available for regression testing the inherited foundation.
+requested_platform = ARGUMENTS.get("platform", ARGUMENTS.get("p", ""))
+requested_platform = compatibility_platform_aliases.get(requested_platform, requested_platform)
+default_native = methods.get_cmdline_bool(
+    "forge_native_only",
+    "target" not in ARGUMENTS
+    and requested_platform in ("", "macos", "linuxbsd", "windows", "linux", "bsd")
+    and not ARGUMENTS.get("profile")
+    and not os.path.isfile("custom.py"),
+)
+default_target = "template_debug" if default_native else "editor"
+
+if ARGUMENTS.get("target", default_target) == "editor":
     _helper_module("editor.editor_builders", "editor/editor_builders.py")
     _helper_module("editor.template_builders", "editor/template_builders.py")
 
@@ -161,7 +174,7 @@ opts = Variables(customs, ARGUMENTS)
 opts.Add((["platform", "p"], f"Target platform ({'|'.join(platform_list)})", ""))
 opts.Add(
     EnumVariable(
-        "target", "Compilation target", "editor", ["editor", "template_release", "template_debug"], ignorecase=2
+        "target", "Compilation target", default_target, ["editor", "template_release", "template_debug"], ignorecase=2
     )
 )
 opts.Add(EnumVariable("arch", "CPU architecture", "auto", ["auto"] + architectures, architecture_aliases, ignorecase=2))
@@ -272,11 +285,15 @@ opts.Add(BoolVariable("werror", "Treat compiler warnings as errors", False))
 opts.Add("extra_suffix", "Custom extra suffix added to the base filename of all generated binary files", "")
 opts.Add("object_prefix", "Custom prefix added to the base filename of all generated object files", "")
 opts.Add(BoolVariable("vsproj", "Generate a Visual Studio solution", False))
-opts.Add("vsproj_name", "Name of the Visual Studio solution", "godot")
+opts.Add("vsproj_name", "Name of the Visual Studio solution", "caldrex-forge")
 opts.Add("import_env_vars", "A comma-separated list of environment variables to copy from the outer environment.", "")
 opts.Add(BoolVariable("disable_exceptions", "Force disabling exception handling code", True))
 opts.Add(BoolVariable("disable_2d", "Disable 2D nodes for a smaller executable", False))
-opts.Add(BoolVariable("forge_native_only", "Build the standalone native desktop runtime without scene sources", False))
+opts.Add(
+    BoolVariable(
+        "forge_native_only", "Build the standalone native desktop runtime without scene sources", default_native
+    )
+)
 opts.Add(BoolVariable("disable_3d", "Disable 3D nodes for a smaller executable", False))
 opts.Add(BoolVariable("disable_advanced_gui", "Disable advanced GUI nodes and behaviors", False))
 opts.Add(BoolVariable("disable_physics_2d", "Disable 2D physics nodes and server", False))
@@ -552,14 +569,42 @@ if env["forge_native_only"]:
         print_error("forge_native_only requires a desktop template build with tests=no.")
         Exit(255)
     env.Append(CPPDEFINES=["FORGE_NATIVE_ONLY"])
-    env["disable_physics_2d"] = True
-    env["disable_physics_3d"] = True
-    env["disable_navigation_2d"] = True
-    env["disable_navigation_3d"] = True
     env["disable_xr"] = True
     for name in modules_detected:
-        # Graphics drivers still require these scene-independent codecs and compilers.
-        if name not in ("astcenc", "glslang"):
+        # Retain modules whose runtime APIs do not depend on the scene hierarchy.
+        if name not in (
+            "astcenc",
+            "basis_universal",
+            "bcdec",
+            "bmp",
+            "cvtt",
+            "dds",
+            "etcpak",
+            "freetype",
+            "glslang",
+            "godot_physics_2d",
+            "godot_physics_3d",
+            "hdr",
+            "jolt_physics",
+            "jpg",
+            "jsonrpc",
+            "ktx",
+            "mbedtls",
+            "mp3",
+            "msdfgen",
+            "navigation_2d",
+            "navigation_3d",
+            "ogg",
+            "svg",
+            "text_server_adv",
+            "text_server_fb",
+            "tga",
+            "tinyexr",
+            "upnp",
+            "vorbis",
+            "webp",
+            "zip",
+        ):
             env[f"module_{name}_enabled"] = False
 
 env.dev_build = env["dev_build"]
