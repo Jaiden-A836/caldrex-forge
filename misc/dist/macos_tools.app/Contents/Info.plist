@@ -9,9 +9,9 @@
 	<key>CFBundleName</key>
 	<string>Caldrex Forge</string>
 	<key>CFBundleIconFile</key>
-	<string>GodotLG.icns</string>
+	<string>CaldrexForge.icns</string>
 	<key>CFBundleIconName</key>
-	<string>GodotLG</string>
+	<string>CaldrexForge</string>
 	<key>CFBundleIdentifier</key>
 	<string>io.github.jaiden-a836.caldrex-forge</string>
 	<key>CFBundleInfoDictionaryVersion</key>

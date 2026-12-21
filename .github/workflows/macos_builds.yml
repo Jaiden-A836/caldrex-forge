@@ -121,7 +121,7 @@ jobs:
 
       - name: Caldrex Forge native runtime
         if: matrix.target == 'editor' || matrix.native-only
-        run: python tests/forge_native_runtime.py "${{ matrix.bin }}"
+        run: python tests/forge_native_runtime.py "${{ matrix.bin }}" ${{ matrix.native-only && '--native-only' || '' }}
 
       - name: Unit tests
         if: "!matrix.native-only"

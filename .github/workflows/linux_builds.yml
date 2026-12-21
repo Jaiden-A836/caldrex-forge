@@ -203,13 +203,13 @@ jobs:
 
       - name: Caldrex Forge native runtime
         if: matrix.target == 'editor' || matrix.native-only
-        run: python tests/forge_native_runtime.py "${{ matrix.bin }}"
+        run: python tests/forge_native_runtime.py "${{ matrix.bin }}" ${{ matrix.native-only && '--native-only' || '' }}
 
       - name: Caldrex Forge windowed runtime
         if: matrix.godot-cpp || matrix.native-only
         run: |
           sudo apt-get install -y xvfb xauth libgl1-mesa-dri
-          xvfb-run -a python tests/forge_native_runtime.py "${{ matrix.bin }}" --windowed
+          xvfb-run -a python tests/forge_native_runtime.py "${{ matrix.bin }}" ${{ matrix.native-only && '--native-only' || '' }} --windowed
 
       - name: Style checks via clangd-tidy
         if: matrix.clangd-tidy
