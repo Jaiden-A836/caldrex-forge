@@ -36,7 +36,7 @@ Validate CLI behavior and graphical lifecycle on all three desktop platforms bef
 The first runtime entry is `--forge-run word-count`. It dispatches a native application with explicitly configured terminal access and typed arguments, using the existing core string implementation. It exits directly without initializing the window, audio, physics or scene systems.
 
 ```sh
-bin/godot.macos.template_debug.arm64 --forge-run word-count "Caldrex Forge" "native CLI"
+bin/caldrex-forge.macos.template_debug.arm64 --forge-run word-count "Caldrex Forge" "native CLI"
 ```
 
 The command prints `4` and returns exit status zero. Missing or unknown entries produce usage diagnostics and return status two.
@@ -46,7 +46,7 @@ The graphical example uses explicit startup, update, rendering and shutdown func
 The graphical example declares its native startup configuration in code. Run `--forge-run graphics-demo` from an empty application directory. Both editor and template builds can start the example directly without requiring a project file or copying the executable.
 
 ```sh
-python3 tests/forge_native_runtime.py bin/godot.macos.template_debug.arm64
+python3 tests/forge_native_runtime.py bin/caldrex-forge.macos.template_debug.arm64
 ```
 
 The macOS headless test verified eight CLI behaviors and a five-frame graphical lifecycle ending in `Caldrex Forge graphics: shutdown after 5 frames`. The original scene smoke test also passed after the CLI change. A visible graphical window and real input have not been verified locally. The desktop editor CI jobs now run the native runtime tests. The graphical path now initializes retained subsystems without registering SceneTree, Node, PackedScene, GDScript, or editor classes. It still links the original engine and uses some legacy initialization infrastructure. Removal of the remaining scene dependencies is ongoing.
@@ -61,13 +61,23 @@ Core resource ownership, binary resource serialization, audio streams, shader in
 
 ## Standalone native runtime build
 
-The `forge_native_only` SCons option builds a desktop template with no scene library or modules. The current demonstration needs the core, graphics and input capabilities, while physics, navigation and XR are disabled for this profile. The ordinary template remains available for transitional regression testing. Shader, material, mesh and navigation geometry resources now live in their respective engine servers. Scene geometry parsing bindings are installed only in the legacy runtime.
+The `forge_native_only` SCons option builds a desktop template without the scene library or scripting modules. The ASTC codec and GLSL compiler remain available to the graphics drivers. The current demonstration needs the core, graphics and input capabilities, while physics, navigation and XR are disabled for this profile. The ordinary template remains available for transitional regression testing. Shader, material, mesh and navigation geometry resources now live in their respective engine servers. Scene geometry parsing bindings are installed only in the legacy runtime.
 
 ```sh
 PYTHONPATH=.ai/tmp/scons python3 .ai/tmp/scons/bin/scons platform=macos arch=arm64 target=template_debug forge_native_only=yes tests=no dev_mode=yes optimize=none debug_symbols=no vulkan=no metal=no angle=no accesskit=no scu_build=yes extra_suffix=forge_native -j4
-python3 tests/forge_native_runtime.py bin/godot.macos.template_debug.arm64.forge_native
+python3 tests/forge_native_runtime.py bin/caldrex-forge.macos.template_debug.arm64.forge_native
 ```
 
 The Apple Silicon build passed with compiler warnings treated as errors. The native-only link archives contain no defined `Node`, `SceneTree`, `PackedScene` or `GDScript` class symbols. The executable passed the CLI and graphical lifecycle smoke. The graphical example now creates a shader and material in its startup callback and releases them upon shutdown. The ordinary template also passed the native runtime smoke, 40 navigation tests, nine shader preprocessing tests and four resource tests. A full macOS editor build passed and ran the same tests plus three ArrayMesh tests, for 56 passing targeted cases. Desktop CI now includes a native-only template job on macOS, Linux and Windows, with a Linux Xvfb run.
 
 The earlier desktop CI identified a stale editor resource ownership call and an audio codec linked from the scene library. The call now uses the resource owner API, and the QOA codec builds with the audio resources. The core `NodePath` variant and the transitional legacy sources still require removal. The standalone profile establishes the path to a scene-independent runtime while that work proceeds.
+
+## Native runtime identity and architecture
+
+Desktop executable names, generated engine version metadata, user-data directories, and desktop application metadata use Caldrex Forge. The upstream version numbers and contributor credits preserve the foundation's provenance. The native-only command help presents the native application entry points.
+
+The native-only build now excludes the NodePath implementation and conversion bindings, autoload declarations, scene-group caches, and scene startup settings. Legacy NodePath numeric serialization identifiers are reserved so other Variant identifiers retain their existing encoding. Native decoding rejects the legacy identifier. The original editor and ordinary template remain available as the comparison baseline during migration.
+
+`NativeGraphicsApplication` and `GraphicsContext` expose the application lifecycle to native code. The runtime owns frame coordination and rendering handles. Applications own their own data, may handle typed key and pointer events, and can poll key state. A close request stops updates and rendering before shutdown.
+
+The standalone macOS build and five-frame smoke test passed with no legacy scene architecture class or autoload symbols in the native build archives. Desktop CI run 50731205303 exposed an ANGLE link dependency on ASTC and an MSVC warning in a shader compiler switch with no enabled cases. The scene-independent ASTC and GLSL compiler modules are retained, and the unsupported shader-language path no longer relies on a switch with an empty case list. Cross-platform confirmation requires the next CI run.
