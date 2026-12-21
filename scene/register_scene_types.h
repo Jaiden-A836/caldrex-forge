@@ -30,6 +30,7 @@
 
 #pragma once
 
+void bind_legacy_scene_resource_methods();
 void register_scene_types();
 void unregister_scene_types();
 void register_scene_singletons();

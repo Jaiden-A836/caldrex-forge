@@ -149,57 +149,7 @@ Variant PropertyUtils::get_property_default_value(const Object *p_object, const 
 		}
 	}
 
-	// Let's see what default is set by the topmost script having a default, if any
-	if (topmost_script.is_null()) {
-		topmost_script = p_object->get_script();
-	}
-	if (topmost_script.is_valid()) {
-		// Should be called in the editor only and not at runtime,
-		// otherwise it can cause problems because of missing instance state support
-		if (p_update_exports && Engine::get_singleton()->is_editor_hint()) {
-			topmost_script->update_exports();
-		}
-		Variant default_value;
-		if (topmost_script->get_property_default_value(p_property, default_value)) {
-			if (r_is_valid) {
-				*r_is_valid = true;
-			}
-			return default_value;
-		}
-	}
-
-	// Fall back to the default from the native class
-	{
-		if (r_is_class_default) {
-			*r_is_class_default = true;
-		}
-		bool valid = false;
-		Variant value = ClassDB::class_get_default_property_value(p_object->get_class_name(), p_property, &valid);
-		if (valid) {
-			if (r_is_valid) {
-				*r_is_valid = true;
-			}
-			return value;
-		} else {
-			// Heuristically check if this is a synthetic property (whatever/0, whatever/1, etc.)
-			// because they are not in the class DB yet must have a default (null).
-			String prop_str = String(p_property);
-			int p = prop_str.rfind_char('/');
-			if (p != -1 && p < prop_str.length() - 1) {
-				bool all_digits = true;
-				for (int i = p + 1; i < prop_str.length(); i++) {
-					if (!is_digit(prop_str[i])) {
-						all_digits = false;
-						break;
-					}
-				}
-				if (r_is_valid) {
-					*r_is_valid = all_digits;
-				}
-			}
-			return Variant();
-		}
-	}
+	return p_object->get_default_property_value(p_property, topmost_script, p_update_exports, r_is_valid, r_is_class_default);
 }
 
 // Like SceneState::PackState, but using a raw pointer to avoid the cost of

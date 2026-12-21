@@ -32,6 +32,7 @@
 
 #include "core/config/engine.h"
 #include "core/config/project_settings.h"
+#include "core/io/resource_format_binary.h"
 #include "core/io/resource_loader.h"
 #include "core/io/resource_saver.h"
 #include "core/object/class_db.h"
@@ -113,12 +114,6 @@
 #include "scene/main/window.h"
 #include "scene/resources/animation_library.h"
 #include "scene/resources/atlas_texture.h"
-#include "scene/resources/audio/audio_stream.h"
-#include "scene/resources/audio/audio_stream_microphone.h"
-#include "scene/resources/audio/audio_stream_polyphonic.h"
-#include "scene/resources/audio/audio_stream_randomizer.h"
-#include "scene/resources/audio/audio_stream_wav.h"
-#include "scene/resources/bit_map.h"
 #include "scene/resources/blit_material.h"
 #include "scene/resources/bone_map.h"
 #include "scene/resources/camera_attributes.h"
@@ -135,7 +130,6 @@
 #include "scene/resources/font.h"
 #include "scene/resources/gradient.h"
 #include "scene/resources/gradient_texture.h"
-#include "scene/resources/image_texture.h"
 #include "scene/resources/immediate_mesh.h"
 #include "scene/resources/label_settings.h"
 #include "scene/resources/material.h"
@@ -145,15 +139,11 @@
 #if !defined(NAVIGATION_2D_DISABLED) || !defined(NAVIGATION_3D_DISABLED)
 #include "scene/resources/navigation_mesh.h"
 #endif // !defined(NAVIGATION_2D_DISABLED) || !defined(NAVIGATION_3D_DISABLED)
-#include "scene/resources/audio/audio_stream_generator.h"
 #include "scene/resources/dpi_texture.h"
 #include "scene/resources/packed_scene.h"
 #include "scene/resources/particle_process_material.h"
-#include "scene/resources/placeholder_textures.h"
 #include "scene/resources/portable_compressed_texture.h"
 #include "scene/resources/resource_format_text.h"
-#include "scene/resources/shader_include.h"
-#include "scene/resources/shader_include_resource_format.h"
 #include "scene/resources/shader_resource_format.h"
 #include "scene/resources/skeleton_profile.h"
 #include "scene/resources/sky.h"
@@ -166,7 +156,6 @@
 #include "scene/resources/syntax_highlighter.h"
 #include "scene/resources/text_line.h"
 #include "scene/resources/text_paragraph.h"
-#include "scene/resources/texture.h"
 #include "scene/resources/texture_rd.h"
 #include "scene/resources/theme.h"
 #include "scene/resources/video_stream.h"
@@ -221,7 +210,6 @@
 #include "scene/2d/navigation/navigation_link_2d.h"
 #include "scene/2d/navigation/navigation_obstacle_2d.h"
 #include "scene/2d/navigation/navigation_region_2d.h"
-#include "scene/resources/2d/navigation_mesh_source_geometry_data_2d.h"
 #include "scene/resources/2d/navigation_polygon.h"
 #endif // NAVIGATION_2D_DISABLED
 
@@ -391,8 +379,39 @@ static Ref<ResourceFormatLoaderCompressedTexture3D> resource_loader_texture_3d;
 static Ref<ResourceFormatSaverShader> resource_saver_shader;
 static Ref<ResourceFormatLoaderShader> resource_loader_shader;
 
-static Ref<ResourceFormatSaverShaderInclude> resource_saver_shader_include;
-static Ref<ResourceFormatLoaderShaderInclude> resource_loader_shader_include;
+static void inspect_packed_scene_classes(const Ref<Resource> &p_resource, HashSet<StringName> *r_classes) {
+	Ref<PackedScene> scene = p_resource;
+	ERR_FAIL_COND(scene.is_null());
+	Ref<SceneState> state = scene->get_state();
+	for (int i = 0; i < state->get_node_count(); i++) {
+		const StringName node_name = state->get_node_type(i);
+		if (ClassDB::class_exists(node_name)) {
+			r_classes->insert(node_name);
+		}
+
+		// Fetch the values of properties in the node.
+		for (int j = 0; j < state->get_node_property_count(i); j++) {
+			const Variant var = state->get_node_property_value(i, j);
+			if (var.get_type() != Variant::OBJECT) {
+				continue;
+			}
+
+			const Object *obj = var.get_validated_object();
+			if (obj == nullptr) {
+				continue;
+			}
+
+			const StringName obj_name = obj->get_class_name();
+			if (ClassDB::class_exists(obj_name)) {
+				r_classes->insert(obj_name);
+			}
+		}
+	}
+}
+
+void bind_legacy_scene_resource_methods() {
+	ClassDB::bind_method(D_METHOD("get_local_scene"), &Resource::get_local_scene);
+}
 
 void register_scene_types() {
 	OS::get_singleton()->benchmark_begin_measure("Scene", "Register Types");
@@ -402,6 +421,13 @@ void register_scene_types() {
 	OS::get_singleton()->yield(); // may take time to init
 
 	Node::init_node_hrcr();
+#if defined(DEBUG_ENABLED) && defined(TOOLS_ENABLED)
+	// Only the legacy scene layer knows how to describe a node by its path.
+	set_physics_interpolation_warning_context([](ObjectID p_id) -> String {
+		Node *node = ObjectDB::get_instance<Node>(p_id);
+		return node && node->is_inside_tree() ? "\"" + String(node->get_path()) + "\"" : String("\"unknown\"");
+	});
+#endif
 
 	if constexpr (GD_IS_CLASS_ENABLED(CompressedTexture2D)) {
 		resource_loader_compressed_texture.instantiate();
@@ -437,14 +463,6 @@ void register_scene_types() {
 		ResourceLoader::add_resource_format_loader(resource_loader_shader, true);
 	}
 
-	if constexpr (GD_IS_CLASS_ENABLED(ShaderInclude)) {
-		resource_saver_shader_include.instantiate();
-		ResourceSaver::add_resource_format_saver(resource_saver_shader_include, true);
-
-		resource_loader_shader_include.instantiate();
-		ResourceLoader::add_resource_format_loader(resource_loader_shader_include, true);
-	}
-
 	OS::get_singleton()->yield(); // may take time to init
 
 	GDREGISTER_CLASS(Node);
@@ -452,9 +470,6 @@ void register_scene_types() {
 	GDREGISTER_ABSTRACT_CLASS(InstancePlaceholder);
 
 	GDREGISTER_ABSTRACT_CLASS(CanvasItem);
-
-	GDREGISTER_VIRTUAL_CLASS(Texture);
-	GDREGISTER_VIRTUAL_CLASS(Texture2D);
 
 	GDREGISTER_VIRTUAL_CLASS(Material);
 	GDREGISTER_CLASS(PlaceholderMaterial);
@@ -798,7 +813,6 @@ void register_scene_types() {
 	/* REGISTER SHADER */
 
 	GDREGISTER_CLASS(Shader);
-	GDREGISTER_CLASS(ShaderInclude);
 
 	GDREGISTER_CLASS(ShaderMaterial);
 	GDREGISTER_CLASS(CanvasTexture);
@@ -964,7 +978,6 @@ void register_scene_types() {
 	GDREGISTER_CLASS(CompressedTexture2D);
 	GDREGISTER_CLASS(StreamedTexture2D);
 	GDREGISTER_CLASS(PortableCompressedTexture2D);
-	GDREGISTER_CLASS(ImageTexture);
 	GDREGISTER_CLASS(AtlasTexture);
 	GDREGISTER_CLASS(MeshTexture);
 	GDREGISTER_CLASS(CurveTexture);
@@ -974,24 +987,11 @@ void register_scene_types() {
 	GDREGISTER_CLASS(CameraTexture);
 	GDREGISTER_CLASS(ExternalTexture);
 	GDREGISTER_CLASS(DrawableTexture2D);
-	GDREGISTER_VIRTUAL_CLASS(TextureLayered);
-	GDREGISTER_ABSTRACT_CLASS(ImageTextureLayered);
-	GDREGISTER_VIRTUAL_CLASS(Texture3D);
-	GDREGISTER_CLASS(ImageTexture3D);
 	GDREGISTER_CLASS(CompressedTexture3D);
-	GDREGISTER_CLASS(Cubemap);
-	GDREGISTER_CLASS(CubemapArray);
-	GDREGISTER_CLASS(Texture2DArray);
 	GDREGISTER_ABSTRACT_CLASS(CompressedTextureLayered);
 	GDREGISTER_CLASS(CompressedCubemap);
 	GDREGISTER_CLASS(CompressedCubemapArray);
 	GDREGISTER_CLASS(CompressedTexture2DArray);
-	GDREGISTER_CLASS(PlaceholderTexture2D);
-	GDREGISTER_CLASS(PlaceholderTexture3D);
-	GDREGISTER_ABSTRACT_CLASS(PlaceholderTextureLayered);
-	GDREGISTER_CLASS(PlaceholderTexture2DArray);
-	GDREGISTER_CLASS(PlaceholderCubemap);
-	GDREGISTER_CLASS(PlaceholderCubemapArray);
 	GDREGISTER_CLASS(DPITexture);
 #ifndef DISABLE_DEPRECATED
 	GDREGISTER_CLASS(AnimatedTexture);
@@ -1030,7 +1030,6 @@ void register_scene_types() {
 	GDREGISTER_CLASS(StyleBoxLine);
 	GDREGISTER_CLASS(Theme);
 
-	GDREGISTER_CLASS(BitMap);
 	GDREGISTER_CLASS(Gradient);
 
 	GDREGISTER_CLASS(SkeletonProfile);
@@ -1039,17 +1038,7 @@ void register_scene_types() {
 
 	OS::get_singleton()->yield(); // may take time to init
 
-	GDREGISTER_CLASS(AudioStream);
-	GDREGISTER_CLASS(AudioStreamPlayback);
-	GDREGISTER_VIRTUAL_CLASS(AudioStreamPlaybackResampled);
 	GDREGISTER_CLASS(AudioStreamPlayer);
-	GDREGISTER_CLASS(AudioStreamWAV);
-	GDREGISTER_CLASS(AudioStreamMicrophone);
-	GDREGISTER_CLASS(AudioStreamPolyphonic);
-	GDREGISTER_CLASS(AudioStreamRandomizer);
-	GDREGISTER_CLASS(AudioStreamGenerator);
-	GDREGISTER_ABSTRACT_CLASS(AudioStreamGeneratorPlayback);
-	GDREGISTER_ABSTRACT_CLASS(AudioStreamPlaybackPolyphonic);
 
 	OS::get_singleton()->yield(); // may take time to init
 
@@ -1079,7 +1068,6 @@ void register_scene_types() {
 #ifndef _2D_DISABLED
 
 #ifndef NAVIGATION_2D_DISABLED
-	GDREGISTER_CLASS(NavigationMeshSourceGeometryData2D);
 	GDREGISTER_CLASS(NavigationPolygon);
 	GDREGISTER_CLASS(NavigationRegion2D);
 	GDREGISTER_CLASS(NavigationAgent2D);
@@ -1116,6 +1104,9 @@ void register_scene_types() {
 
 	GDREGISTER_ABSTRACT_CLASS(SceneState);
 	GDREGISTER_CLASS(PackedScene);
+	if constexpr (GD_IS_CLASS_ENABLED(PackedScene)) {
+		ResourceFormatLoaderBinary::register_nested_class_inspector("PackedScene", inspect_packed_scene_classes);
+	}
 
 	GDREGISTER_CLASS(SceneTree);
 	GDREGISTER_ABSTRACT_CLASS(SceneTreeTimer); // sorry, you can't create it
@@ -1354,6 +1345,12 @@ void register_scene_types() {
 }
 
 void unregister_scene_types() {
+	if constexpr (GD_IS_CLASS_ENABLED(PackedScene)) {
+		ResourceFormatLoaderBinary::unregister_nested_class_inspector("PackedScene");
+	}
+#if defined(DEBUG_ENABLED) && defined(TOOLS_ENABLED)
+	set_physics_interpolation_warning_context(nullptr);
+#endif
 	OS::get_singleton()->benchmark_begin_measure("Scene", "Unregister Types");
 
 #ifdef DEBUG_ENABLED
@@ -1392,14 +1389,6 @@ void unregister_scene_types() {
 
 		ResourceLoader::remove_resource_format_loader(resource_loader_shader);
 		resource_loader_shader.unref();
-	}
-
-	if constexpr (GD_IS_CLASS_ENABLED(ShaderInclude)) {
-		ResourceSaver::remove_resource_format_saver(resource_saver_shader_include);
-		resource_saver_shader_include.unref();
-
-		ResourceLoader::remove_resource_format_loader(resource_loader_shader_include);
-		resource_loader_shader_include.unref();
 	}
 
 	// StandardMaterial3D is not initialized when 3D is disabled, so it shouldn't be cleaned up either
