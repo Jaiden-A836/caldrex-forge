@@ -30,7 +30,7 @@ jobs:
               vsproj=yes
               vsproj_gen_only=no
               deprecated=no
-            bin: ./bin/godot.windows.editor.x86_64.exe
+            bin: ./bin/caldrex-forge.windows.editor.x86_64.exe
             compiler: msvc
 
           - name: Editor w/ clang-cl (target=editor, use_llvm=yes)
@@ -39,13 +39,13 @@ jobs:
             scons-flags: >-
               windows_subsystem=console
               use_llvm=yes
-            bin: ./bin/godot.windows.editor.x86_64.llvm.exe
+            bin: ./bin/caldrex-forge.windows.editor.x86_64.llvm.exe
             compiler: clang
 
           - name: Template (target=template_release)
             cache-name: windows-template
             target: template_release
-            bin: ./bin/godot.windows.template_release.x86_64.console.exe
+            bin: ./bin/caldrex-forge.windows.template_release.x86_64.console.exe
             compiler: msvc
 
           - name: Template w/ GCC (target=template_release, use_mingw=yes)
@@ -53,14 +53,14 @@ jobs:
             # MinGW takes MUCH longer to compile; save time by only targeting Template.
             target: template_release
             scons-flags: use_mingw=yes
-            bin: ./bin/godot.windows.template_release.x86_64.console.exe
+            bin: ./bin/caldrex-forge.windows.template_release.x86_64.console.exe
             compiler: gcc
 
           - name: Caldrex Forge native-only template
             cache-name: windows-forge-native
             target: template_debug
             scons-flags: forge_native_only=yes tests=no debug_symbols=no
-            bin: ./bin/godot.windows.template_debug.x86_64.console.exe
+            bin: ./bin/caldrex-forge.windows.template_debug.x86_64.console.exe
             native-only: true
             compiler: msvc
 
