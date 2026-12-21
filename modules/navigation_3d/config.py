@@ -2,7 +2,8 @@ def can_build(env, platform):
     if env["disable_navigation_3d"]:
         return False
 
-    env.module_add_dependencies("navigation", ["csg", "gridmap"], True)
+    if not env["forge_native_only"]:
+        env.module_add_dependencies("navigation", ["csg", "gridmap"], True)
     return True
 
 

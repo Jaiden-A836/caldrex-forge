@@ -33,7 +33,9 @@
 #include "nav_mesh_generator_3d.h"
 
 #include "core/os/mutex.h"
+#ifndef FORGE_NATIVE_ONLY
 #include "scene/main/node.h"
+#endif
 #include "servers/navigation_3d/navigation_mesh_source_geometry_data_3d.h"
 
 using namespace NavigationDefaults3D;
@@ -539,6 +541,7 @@ COMMAND_2(region_set_navigation_mesh, RID, p_region, Ref<NavigationMesh>, p_navi
 }
 
 #ifndef DISABLE_DEPRECATED
+#ifndef FORGE_NATIVE_ONLY
 void GodotNavigationServer3D::region_bake_navigation_mesh(Ref<NavigationMesh> p_navigation_mesh, Node *p_root_node) {
 	ERR_FAIL_COND(p_navigation_mesh.is_null());
 	ERR_FAIL_NULL(p_root_node);
@@ -551,6 +554,7 @@ void GodotNavigationServer3D::region_bake_navigation_mesh(Ref<NavigationMesh> p_
 	parse_source_geometry_data(p_navigation_mesh, source_geometry_data, p_root_node);
 	bake_from_source_geometry_data(p_navigation_mesh, source_geometry_data);
 }
+#endif
 #endif // DISABLE_DEPRECATED
 
 int GodotNavigationServer3D::region_get_connections_count(RID p_region) const {
@@ -1190,6 +1194,7 @@ uint32_t GodotNavigationServer3D::obstacle_get_avoidance_layers(RID p_obstacle) 
 	return obstacle->get_avoidance_layers();
 }
 
+#ifndef FORGE_NATIVE_ONLY
 void GodotNavigationServer3D::parse_source_geometry_data(const Ref<NavigationMesh> &p_navigation_mesh, const Ref<NavigationMeshSourceGeometryData3D> &p_source_geometry_data, Node *p_root_node, const Callable &p_callback) {
 	ERR_FAIL_COND_MSG(!Thread::is_main_thread(), "The SceneTree can only be parsed on the main thread. Call this function from the main thread or use call_deferred().");
 	ERR_FAIL_COND_MSG(p_navigation_mesh.is_null(), "Invalid navigation mesh.");
@@ -1199,6 +1204,7 @@ void GodotNavigationServer3D::parse_source_geometry_data(const Ref<NavigationMes
 	ERR_FAIL_NULL(NavMeshGenerator3D::get_singleton());
 	NavMeshGenerator3D::get_singleton()->parse_source_geometry_data(p_navigation_mesh, p_source_geometry_data, p_root_node, p_callback);
 }
+#endif
 
 void GodotNavigationServer3D::bake_from_source_geometry_data(const Ref<NavigationMesh> &p_navigation_mesh, const Ref<NavigationMeshSourceGeometryData3D> &p_source_geometry_data, const Callable &p_callback) {
 	ERR_FAIL_COND_MSG(p_navigation_mesh.is_null(), "Invalid navigation mesh.");

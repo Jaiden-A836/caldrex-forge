@@ -32,7 +32,7 @@
 
 #include "3d/godot_navigation_server_3d.h"
 
-#ifndef DISABLE_DEPRECATED
+#if !defined(DISABLE_DEPRECATED) && !defined(FORGE_NATIVE_ONLY)
 #include "3d/navigation_mesh_generator.h"
 #endif // DISABLE_DEPRECATED
 
@@ -48,7 +48,7 @@
 #include "servers/navigation_3d/navigation_server_3d.h"
 #include "servers/navigation_3d/navigation_server_3d_manager.h"
 
-#ifndef DISABLE_DEPRECATED
+#if !defined(DISABLE_DEPRECATED) && !defined(FORGE_NATIVE_ONLY)
 NavigationMeshGenerator *_nav_mesh_generator = nullptr;
 #endif // DISABLE_DEPRECATED
 
@@ -61,7 +61,7 @@ void initialize_navigation_3d_module(ModuleInitializationLevel p_level) {
 		NavigationServer3DManager::get_singleton()->register_server("GodotNavigation3D", callable_mp_static(_createGodotNavigation3DCallback));
 		NavigationServer3DManager::get_singleton()->set_default_server("GodotNavigation3D");
 
-#ifndef DISABLE_DEPRECATED
+#if !defined(DISABLE_DEPRECATED) && !defined(FORGE_NATIVE_ONLY)
 		_nav_mesh_generator = memnew(NavigationMeshGenerator);
 		GDREGISTER_CLASS(NavigationMeshGenerator);
 		Engine::get_singleton()->add_singleton(Engine::Singleton("NavigationMeshGenerator", NavigationMeshGenerator::get_singleton()));
@@ -82,7 +82,7 @@ void uninitialize_navigation_3d_module(ModuleInitializationLevel p_level) {
 		return;
 	}
 
-#ifndef DISABLE_DEPRECATED
+#if !defined(DISABLE_DEPRECATED) && !defined(FORGE_NATIVE_ONLY)
 	memdelete(_nav_mesh_generator);
 #endif // DISABLE_DEPRECATED
 }

@@ -32,8 +32,10 @@
 
 #include "core/config/project_settings.h"
 #include "core/os/thread.h"
+#ifndef FORGE_NATIVE_ONLY
 #include "scene/3d/node_3d.h"
 #include "scene/main/scene_tree.h"
+#endif
 #include "servers/navigation_3d/navigation_mesh.h"
 #include "servers/navigation_3d/navigation_mesh_source_geometry_data_3d.h"
 
@@ -144,6 +146,7 @@ void NavMeshGenerator3D::finish() {
 	cleanup();
 }
 
+#ifndef FORGE_NATIVE_ONLY
 void NavMeshGenerator3D::parse_source_geometry_data(Ref<NavigationMesh> p_navigation_mesh, Ref<NavigationMeshSourceGeometryData3D> p_source_geometry_data, Node *p_root_node, const Callable &p_callback) {
 	ERR_FAIL_COND(!Thread::is_main_thread());
 	ERR_FAIL_COND(p_navigation_mesh.is_null());
@@ -157,6 +160,7 @@ void NavMeshGenerator3D::parse_source_geometry_data(Ref<NavigationMesh> p_naviga
 		generator_emit_callback(p_callback);
 	}
 }
+#endif
 
 void NavMeshGenerator3D::bake_from_source_geometry_data(Ref<NavigationMesh> p_navigation_mesh, Ref<NavigationMeshSourceGeometryData3D> p_source_geometry_data, const Callable &p_callback) {
 	ERR_FAIL_COND(p_navigation_mesh.is_null());
@@ -256,6 +260,7 @@ void NavMeshGenerator3D::generator_thread_bake(void *p_arg) {
 	generator_task->status = NavMeshGeneratorTask3D::TaskStatus::BAKING_FINISHED;
 }
 
+#ifndef FORGE_NATIVE_ONLY
 void NavMeshGenerator3D::generator_parse_geometry_node(const Ref<NavigationMesh> &p_navigation_mesh, Ref<NavigationMeshSourceGeometryData3D> p_source_geometry_data, Node *p_node, bool p_recurse_children) {
 	generator_parsers_rwlock.read_lock();
 	for (const NavMeshGeometryParser3D *parser : generator_parsers) {
@@ -272,12 +277,14 @@ void NavMeshGenerator3D::generator_parse_geometry_node(const Ref<NavigationMesh>
 		}
 	}
 }
+#endif
 
 void NavMeshGenerator3D::set_generator_parsers(const LocalVector<NavMeshGeometryParser3D *> &p_parsers) {
 	RWLockWrite write_lock(generator_parsers_rwlock);
 	generator_parsers = p_parsers;
 }
 
+#ifndef FORGE_NATIVE_ONLY
 void NavMeshGenerator3D::generator_parse_source_geometry_data(const Ref<NavigationMesh> &p_navigation_mesh, Ref<NavigationMeshSourceGeometryData3D> p_source_geometry_data, Node *p_root_node) {
 	Vector<Node *> parse_nodes;
 
@@ -301,6 +308,7 @@ void NavMeshGenerator3D::generator_parse_source_geometry_data(const Ref<Navigati
 		generator_parse_geometry_node(p_navigation_mesh, p_source_geometry_data, parse_node, recurse_children);
 	}
 }
+#endif
 
 void NavMeshGenerator3D::generator_bake_from_source_geometry_data(NavMeshGeneratorTask3D *p_generator_task) {
 	Ref<NavigationMesh> p_navigation_mesh = p_generator_task->navigation_mesh;
