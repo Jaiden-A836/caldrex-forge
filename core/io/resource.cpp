@@ -125,11 +125,11 @@ void Resource::set_path_cache(const String &p_path) {
 
 static thread_local RandomPCG unique_id_gen = RandomPCG(0);
 
-void Resource::seed_scene_unique_id(uint32_t p_seed) {
+void Resource::seed_local_id(uint32_t p_seed) {
 	unique_id_gen.seed(p_seed);
 }
 
-String Resource::generate_scene_unique_id() {
+String Resource::generate_local_id() {
 	// Generate a unique enough hash, but still user-readable.
 	// If it's not unique it does not matter because the saver will try again.
 	if (unique_id_gen.get_seed() == 0) {
@@ -167,22 +167,22 @@ String Resource::generate_scene_unique_id() {
 	return id;
 }
 
-void Resource::set_scene_unique_id(const String &p_id) {
+void Resource::set_local_id(const String &p_id) {
 	bool is_valid = true;
 	for (int i = 0; i < p_id.length(); i++) {
 		if (!is_ascii_identifier_char(p_id[i])) {
 			is_valid = false;
-			scene_unique_id = Resource::generate_scene_unique_id();
+			local_id = Resource::generate_local_id();
 			break;
 		}
 	}
 
-	ERR_FAIL_COND_MSG(!is_valid, "The scene unique ID must contain only letters, numbers, and underscores.");
-	scene_unique_id = p_id;
+	ERR_FAIL_COND_MSG(!is_valid, "The resource local ID must contain only letters, numbers, and underscores.");
+	local_id = p_id;
 }
 
-String Resource::get_scene_unique_id() const {
-	return scene_unique_id;
+String Resource::get_local_id() const {
+	return local_id;
 }
 
 void Resource::set_name(const String &p_name) {
@@ -289,8 +289,10 @@ Variant Resource::_duplicate_recursive(const Variant &p_variant, const Duplicate
 					should_duplicate = true;
 				} else if ((p_usage & PROPERTY_USAGE_NEVER_DUPLICATE)) {
 					should_duplicate = false;
+#ifndef FORGE_NATIVE_ONLY
 				} else if (p_params.local_owner) {
 					should_duplicate = sr->is_local_to_scene();
+#endif
 				} else {
 					switch (p_params.subres_mode) {
 						case RESOURCE_DEEP_DUPLICATE_NONE: {
@@ -318,9 +320,11 @@ Variant Resource::_duplicate_recursive(const Variant &p_variant, const Duplicate
 				if (thread_duplicate_remap_cache->has(sr)) {
 					return thread_duplicate_remap_cache->get(sr);
 				} else {
-					const Ref<Resource> &dupe = p_params.local_owner
-							? sr->duplicate_for_local_owner(p_params.local_owner, *thread_duplicate_remap_cache)
-							: sr->_duplicate(p_params);
+					const Ref<Resource> &dupe =
+#ifndef FORGE_NATIVE_ONLY
+							p_params.local_owner ? sr->duplicate_for_local_owner(p_params.local_owner, *thread_duplicate_remap_cache) :
+#endif
+												 sr->_duplicate(p_params);
 					thread_duplicate_remap_cache->insert(sr, dupe);
 					return dupe;
 				}
@@ -373,7 +377,9 @@ Variant Resource::_duplicate_recursive(const Variant &p_variant, const Duplicate
 }
 
 Ref<Resource> Resource::_duplicate(const DuplicateParams &p_params) const {
+#ifndef FORGE_NATIVE_ONLY
 	ERR_FAIL_COND_V_MSG(p_params.local_owner && p_params.subres_mode != RESOURCE_DEEP_DUPLICATE_MAX, Ref<Resource>(), "Duplication for a local owner can't specify a deep duplicate mode.");
+#endif
 
 	DuplicateRemapCacheT *remap_cache_backup = thread_duplicate_remap_cache;
 	bool remap_cache_needs_deallocation_backup = thread_duplicate_remap_cache_needs_deallocation;
@@ -395,9 +401,11 @@ Ref<Resource> Resource::_duplicate(const DuplicateParams &p_params) const {
 
 	thread_duplicate_remap_cache->insert(Ref<Resource>(this), r);
 
+#ifndef FORGE_NATIVE_ONLY
 	if (p_params.local_owner) {
 		r->local_owner_id = p_params.local_owner->get_instance_id();
 	}
+#endif
 
 	// Duplicate script first, so the scripted properties are considered.
 	BEFORE_USER_CODE
@@ -429,6 +437,7 @@ Ref<Resource> Resource::_duplicate(const DuplicateParams &p_params) const {
 #undef AFTER_USER_CODE
 }
 
+#ifndef FORGE_NATIVE_ONLY
 Ref<Resource> Resource::duplicate_for_local_owner(Object *p_owner, DuplicateRemapCacheT &p_remap_cache) const {
 #ifdef DEBUG_ENABLED
 	// The only possibilities for the remap cache passed being valid are these:
@@ -512,6 +521,8 @@ void Resource::configure_for_local_owner(Object *p_owner, DuplicateRemapCacheT &
 		}
 	}
 }
+
+#endif // FORGE_NATIVE_ONLY
 
 Ref<Resource> Resource::duplicate(bool p_deep) const {
 	DuplicateRemapCacheT remap_cache;
@@ -648,6 +659,7 @@ uint32_t Resource::hash_edited_version_for_preview() const {
 
 #endif
 
+#ifndef FORGE_NATIVE_ONLY
 void Resource::set_local_to_scene(bool p_enable) {
 	local_to_scene = p_enable;
 }
@@ -668,6 +680,8 @@ void Resource::setup_local_to_scene() {
 void Resource::reset_local_to_scene() {
 	// Restores the state as if setup_local_to_scene() hadn't been called.
 }
+
+#endif // FORGE_NATIVE_ONLY
 
 String Resource::_to_string() {
 	return (name.is_empty() ? "" : String(name) + " ") + "(" + path_cache + "):" + Object::_to_string();
@@ -720,11 +734,14 @@ String Resource::get_id_for_path(const String &p_referrer_path) const {
 #endif
 }
 
+#ifndef FORGE_NATIVE_ONLY
 void (*Resource::legacy_scene_method_binder)() = nullptr;
 
 void Resource::set_legacy_scene_method_binder(void (*p_binder)()) {
 	legacy_scene_method_binder = p_binder;
 }
+
+#endif
 
 void Resource::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_path", "path"), &Resource::_set_path);
@@ -734,12 +751,14 @@ void Resource::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_name", "name"), &Resource::set_name);
 	ClassDB::bind_method(D_METHOD("get_name"), &Resource::get_name);
 	ClassDB::bind_method(D_METHOD("get_rid"), &Resource::get_rid);
+#ifndef FORGE_NATIVE_ONLY
 	ClassDB::bind_method(D_METHOD("set_local_to_scene", "enable"), &Resource::set_local_to_scene);
 	ClassDB::bind_method(D_METHOD("is_local_to_scene"), &Resource::is_local_to_scene);
 	if (legacy_scene_method_binder) {
 		legacy_scene_method_binder();
 	}
 	ClassDB::bind_method(D_METHOD("setup_local_to_scene"), &Resource::setup_local_to_scene);
+#endif
 	ClassDB::bind_method(D_METHOD("reset_state"), &Resource::reset_state);
 
 	ClassDB::bind_method(D_METHOD("set_id_for_path", "path", "id"), &Resource::set_id_for_path);
@@ -747,9 +766,15 @@ void Resource::_bind_methods() {
 
 	ClassDB::bind_method(D_METHOD("is_built_in"), &Resource::is_built_in);
 
-	ClassDB::bind_static_method("Resource", D_METHOD("generate_scene_unique_id"), &Resource::generate_scene_unique_id);
-	ClassDB::bind_method(D_METHOD("set_scene_unique_id", "id"), &Resource::set_scene_unique_id);
-	ClassDB::bind_method(D_METHOD("get_scene_unique_id"), &Resource::get_scene_unique_id);
+#ifdef FORGE_NATIVE_ONLY
+	ClassDB::bind_static_method("Resource", D_METHOD("generate_local_id"), &Resource::generate_local_id);
+	ClassDB::bind_method(D_METHOD("set_local_id", "id"), &Resource::set_local_id);
+	ClassDB::bind_method(D_METHOD("get_local_id"), &Resource::get_local_id);
+#else
+	ClassDB::bind_static_method("Resource", D_METHOD("generate_scene_unique_id"), &Resource::generate_local_id);
+	ClassDB::bind_method(D_METHOD("set_scene_unique_id", "id"), &Resource::set_local_id);
+	ClassDB::bind_method(D_METHOD("get_scene_unique_id"), &Resource::get_local_id);
+#endif
 
 	ClassDB::bind_method(D_METHOD("emit_changed"), &Resource::emit_changed);
 
@@ -766,15 +791,25 @@ void Resource::_bind_methods() {
 	get_gdtype_static_mutable().bind_integer_constant(StringName("DeepDuplicateMode"), "DEEP_DUPLICATE_ALL", RESOURCE_DEEP_DUPLICATE_ALL);
 
 	ADD_SIGNAL(MethodInfo("changed"));
+#ifndef FORGE_NATIVE_ONLY
 	ADD_SIGNAL(MethodInfo("setup_local_to_scene_requested"));
+#endif
 
 	ADD_GROUP("Resource", "resource_");
+#ifndef FORGE_NATIVE_ONLY
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "resource_local_to_scene"), "set_local_to_scene", "is_local_to_scene");
+#endif
 	ADD_PROPERTY(PropertyInfo(Variant::STRING, "resource_path", PROPERTY_HINT_NONE, "", PROPERTY_USAGE_EDITOR), "set_path", "get_path");
 	ADD_PROPERTY(PropertyInfo(Variant::STRING, "resource_name"), "set_name", "get_name");
+#ifdef FORGE_NATIVE_ONLY
+	ADD_PROPERTY(PropertyInfo(Variant::STRING, "resource_local_id", PROPERTY_HINT_NONE, "", PROPERTY_USAGE_NONE), "set_local_id", "get_local_id");
+#else
 	ADD_PROPERTY(PropertyInfo(Variant::STRING, "resource_scene_unique_id", PROPERTY_HINT_NONE, "", PROPERTY_USAGE_NONE), "set_scene_unique_id", "get_scene_unique_id");
+#endif
 
+#ifndef FORGE_NATIVE_ONLY
 	GDVIRTUAL_BIND(_setup_local_to_scene);
+#endif
 	GDVIRTUAL_BIND(_get_rid);
 	GDVIRTUAL_BIND(_reset_state);
 	GDVIRTUAL_BIND(_set_path_cache, "path");

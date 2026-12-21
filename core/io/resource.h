@@ -35,7 +35,9 @@
 #include "core/object/ref_counted.h"
 #include "core/templates/self_list.h"
 
+#ifndef FORGE_NATIVE_ONLY
 class Node;
+#endif
 class RWLock;
 
 #define RES_BASE_EXTENSION(m_ext) \
@@ -64,7 +66,9 @@ protected:
 	struct DuplicateParams {
 		bool deep = false;
 		ResourceDeepDuplicateMode subres_mode = RESOURCE_DEEP_DUPLICATE_MAX;
+#ifndef FORGE_NATIVE_ONLY
 		Object *local_owner = nullptr;
+#endif
 	};
 
 private:
@@ -72,7 +76,7 @@ private:
 
 	String name;
 	String path_cache;
-	String scene_unique_id;
+	String local_id;
 
 #ifdef TOOLS_ENABLED
 	uint64_t last_modified_time = 0;
@@ -86,10 +90,12 @@ private:
 		EMIT_CHANGED_BLOCKED_PENDING_EMIT,
 	};
 	EmitChangedState emit_changed_state = EMIT_CHANGED_UNBLOCKED;
+#ifndef FORGE_NATIVE_ONLY
 	bool local_to_scene = false;
 	friend class SceneState;
 	ObjectID local_owner_id;
 	static void (*legacy_scene_method_binder)();
+#endif
 
 	SelfList<Resource> remapped_list;
 
@@ -98,7 +104,9 @@ private:
 	static thread_local inline bool thread_duplicate_remap_cache_needs_deallocation = true;
 
 	Variant _duplicate_recursive(const Variant &p_variant, const DuplicateParams &p_params, uint32_t p_usage = 0) const;
+#ifndef FORGE_NATIVE_ONLY
 	void _find_sub_resources(const Variant &p_variant, HashSet<Ref<Resource>> &p_resources_found);
+#endif
 
 	// Only for binding the deep duplicate method, so it doesn't need actual members.
 	enum DeepDuplicateMode : int;
@@ -115,8 +123,10 @@ protected:
 	void _set_path(const String &p_path);
 	void _take_over_path(const String &p_path);
 
+#ifndef FORGE_NATIVE_ONLY
 	virtual void reset_local_to_scene();
 	GDVIRTUAL0(_setup_local_to_scene);
+#endif
 
 	GDVIRTUAL0RC(RID, _get_rid);
 
@@ -127,8 +137,10 @@ protected:
 	virtual String _to_string() override;
 
 public:
+#ifndef FORGE_NATIVE_ONLY
 	static void set_legacy_scene_method_binder(void (*p_binder)());
 	static Node *(*_get_local_scene_func)(); // Used by the editor.
+#endif
 	static void (*_update_configuration_warning)(); // Used by the editor.
 
 	void update_configuration_warning();
@@ -149,15 +161,22 @@ public:
 	virtual void set_path_cache(const String &p_path); // Set raw path without involving resource cache.
 	_FORCE_INLINE_ bool is_built_in() const { return path_cache.is_empty() || path_cache.contains("::") || path_cache.begins_with("local://"); }
 
-	static void seed_scene_unique_id(uint32_t p_seed);
-	static String generate_scene_unique_id();
-	void set_scene_unique_id(const String &p_id);
-	String get_scene_unique_id() const;
+	static void seed_local_id(uint32_t p_seed);
+	static String generate_local_id();
+	void set_local_id(const String &p_id);
+	String get_local_id() const;
+#ifndef FORGE_NATIVE_ONLY
+	static void seed_scene_unique_id(uint32_t p_seed) { seed_local_id(p_seed); }
+	static String generate_scene_unique_id() { return generate_local_id(); }
+	void set_scene_unique_id(const String &p_id) { set_local_id(p_id); }
+	String get_scene_unique_id() const { return get_local_id(); }
+#endif
 
 	Ref<Resource> duplicate(bool p_deep = false) const;
 	Ref<Resource> duplicate_deep(ResourceDeepDuplicateMode p_deep_subresources_mode = RESOURCE_DEEP_DUPLICATE_INTERNAL) const;
 	Ref<Resource> _duplicate_from_variant(bool p_deep, ResourceDeepDuplicateMode p_deep_subresources_mode, int p_recursion_count) const;
 	static void _teardown_duplicate_from_variant();
+#ifndef FORGE_NATIVE_ONLY
 	Ref<Resource> duplicate_for_local_owner(Object *p_owner, HashMap<Ref<Resource>, Ref<Resource>> &p_remap_cache) const;
 	void configure_for_local_owner(Object *p_owner, HashMap<Ref<Resource>, Ref<Resource>> &p_remap_cache);
 
@@ -167,6 +186,7 @@ public:
 
 	Object *get_local_owner() const;
 	Node *get_local_scene() const;
+#endif
 
 #ifdef TOOLS_ENABLED
 

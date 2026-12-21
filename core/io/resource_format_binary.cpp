@@ -738,7 +738,7 @@ Error ResourceLoaderBinary::load() {
 					r->set_path_cache(path);
 				}
 			}
-			r->set_scene_unique_id(id);
+			r->set_local_id(id);
 		}
 
 		if (!main) {
@@ -2076,7 +2076,7 @@ static String _resource_get_class(Ref<Resource> p_resource) {
 }
 
 Error ResourceFormatSaverBinaryInstance::save(const String &p_path, const Ref<Resource> &p_resource, uint32_t p_flags) {
-	Resource::seed_scene_unique_id(p_path.hash());
+	Resource::seed_local_id(p_path.hash());
 
 	Error err;
 	Ref<FileAccess> f;
@@ -2247,11 +2247,11 @@ Error ResourceFormatSaverBinaryInstance::save(const String &p_path, const Ref<Re
 
 	for (Ref<Resource> &r : saved_resources) {
 		if (r->is_built_in()) {
-			if (!r->get_scene_unique_id().is_empty()) {
-				if (used_unique_ids.has(r->get_scene_unique_id())) {
-					r->set_scene_unique_id("");
+			if (!r->get_local_id().is_empty()) {
+				if (used_unique_ids.has(r->get_local_id())) {
+					r->set_local_id("");
 				} else {
-					used_unique_ids.insert(r->get_scene_unique_id());
+					used_unique_ids.insert(r->get_local_id());
 				}
 			}
 		}
@@ -2261,23 +2261,23 @@ Error ResourceFormatSaverBinaryInstance::save(const String &p_path, const Ref<Re
 	int res_index = 0;
 	for (Ref<Resource> &r : saved_resources) {
 		if (r->is_built_in()) {
-			if (r->get_scene_unique_id().is_empty()) {
+			if (r->get_local_id().is_empty()) {
 				String new_id;
 
 				while (true) {
-					new_id = _resource_get_class(r) + "_" + Resource::generate_scene_unique_id();
+					new_id = _resource_get_class(r) + "_" + Resource::generate_local_id();
 					if (!used_unique_ids.has(new_id)) {
 						break;
 					}
 				}
 
-				r->set_scene_unique_id(new_id);
+				r->set_local_id(new_id);
 				used_unique_ids.insert(new_id);
 			}
 
-			save_unicode_string(f, "local://" + r->get_scene_unique_id());
+			save_unicode_string(f, "local://" + r->get_local_id());
 			if (takeover_paths) {
-				r->set_path(p_path + "::" + r->get_scene_unique_id(), true);
+				r->set_path(p_path + "::" + r->get_local_id(), true);
 			}
 #ifdef TOOLS_ENABLED
 			r->set_edited(false);
