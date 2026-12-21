@@ -558,7 +558,9 @@ if env["forge_native_only"]:
     env["disable_navigation_3d"] = True
     env["disable_xr"] = True
     for name in modules_detected:
-        env[f"module_{name}_enabled"] = False
+        # Graphics drivers still require these scene-independent codecs and compilers.
+        if name not in ("astcenc", "glslang"):
+            env[f"module_{name}_enabled"] = False
 
 env.dev_build = env["dev_build"]
 env.debug_features = env["target"] in ["editor", "template_debug"]
