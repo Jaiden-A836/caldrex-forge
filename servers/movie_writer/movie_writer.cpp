@@ -36,8 +36,8 @@
 #include "core/object/class_db.h"
 #include "core/os/time.h"
 #include "core/templates/rb_set.h"
-#include "scene/main/window.h"
 #include "servers/audio/audio_driver_dummy.h"
+#include "servers/display/display_server.h"
 #include "servers/display/display_server_enums.h"
 #include "servers/rendering/rendering_server.h"
 
@@ -192,9 +192,8 @@ void MovieWriter::add_frame() {
 			String::num(movie_time_seconds % 60, 0).pad_zeros(2),
 			String::num(frame_remainder, 0).pad_zeros(2));
 
-	Window *main_window = Window::get_from_id(DisplayServerEnums::MAIN_WINDOW_ID);
-	if (main_window) {
-		main_window->set_title(vformat("MovieWriter: Frame %d (time: %s) - %s", Engine::get_singleton()->get_frames_drawn(), movie_time, project_name));
+	if (DisplayServer *display = DisplayServer::get_singleton()) {
+		display->window_set_title(vformat("MovieWriter: Frame %d (time: %s) - %s", Engine::get_singleton()->get_frames_drawn(), movie_time, project_name));
 	}
 
 	RID main_vp_rid = RenderingServer::get_singleton()->viewport_find_from_screen_attachment(DisplayServerEnums::MAIN_WINDOW_ID);
