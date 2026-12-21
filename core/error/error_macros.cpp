@@ -39,10 +39,16 @@
 
 #include <cstdio>
 
-// Optional physics interpolation warnings try to include the path to the relevant node.
 #if defined(DEBUG_ENABLED) && defined(TOOLS_ENABLED)
 #include "core/config/project_settings.h"
-#include "scene/main/node.h"
+
+#include <atomic>
+
+static std::atomic<String (*)(ObjectID)> physics_warning_context = nullptr;
+
+void set_physics_interpolation_warning_context(String (*p_resolver)(ObjectID)) {
+	physics_warning_context.store(p_resolver);
+}
 #endif
 
 static ErrorHandlerList *error_handler_list = nullptr;
@@ -239,17 +245,13 @@ void _physics_interpolation_warning(const char *p_function, const char *p_file, 
 			if (p_id.operator uint64_t() == UINT64_MAX) {
 				_err_print_error(p_function, p_file, p_line, "[Physics interpolation] " + String(p_warn_string) + " (possibly benign).", false, ERR_HANDLER_WARNING);
 			} else {
-				String node_name;
+				String object_name;
 				if (p_id.is_valid()) {
-					Node *node = ObjectDB::get_instance<Node>(p_id);
-					if (node && node->is_inside_tree()) {
-						node_name = "\"" + String(node->get_path()) + "\"";
-					} else {
-						node_name = "\"unknown\"";
-					}
+					auto resolver = physics_warning_context.load();
+					object_name = resolver ? resolver(p_id) : "\"" + uitos(uint64_t(p_id)) + "\"";
 				}
 
-				_err_print_error(p_function, p_file, p_line, "[Physics interpolation] " + String(p_warn_string) + ": " + node_name + " (possibly benign).", false, ERR_HANDLER_WARNING);
+				_err_print_error(p_function, p_file, p_line, "[Physics interpolation] " + String(p_warn_string) + ": " + object_name + " (possibly benign).", false, ERR_HANDLER_WARNING);
 			}
 		}
 	}

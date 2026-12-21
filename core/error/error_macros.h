@@ -90,6 +90,9 @@ _NO_INLINE_ void _err_print_index_error(const char *p_function, const char *p_fi
 _NO_INLINE_ void _err_flush_stdout();
 
 void _physics_interpolation_warning(const char *p_function, const char *p_file, int p_line, ObjectID p_id, const char *p_warn_string);
+#if defined(DEBUG_ENABLED) && defined(TOOLS_ENABLED)
+void set_physics_interpolation_warning_context(String (*p_resolver)(ObjectID));
+#endif
 
 #ifdef __GNUC__
 //#define FUNCTION_STR __PRETTY_FUNCTION__ - too annoying
