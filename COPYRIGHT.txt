@@ -59,8 +59,8 @@ Copyright: 2017-2022, Rémi Verschelde
 License: CC0-1.0
 
 Files: misc/logo/*
-Comment: Godot Engine logo
-Copyright: 2017, Andrea Calabró
+Comment: Caldrex Forge logo assets (upstream Godot logo credited below)
+Copyright: 2017, Andrea Calabró (upstream logo)
 License: CC-BY-4.0
 
 Files: modules/betsy/alpha_stitch.glsl

@@ -59,7 +59,6 @@
 			If [code]true[/code], when running in the editor, this texture will keep the source-compressed data in memory, allowing the data to persist after loading. Otherwise, the source-compressed data is lost after loading and the texture can't be re-saved.
 			[b]Note:[/b] This property must be set before [method create_from_image] for this to work.
 		</member>
-		<member name="resource_local_to_scene" type="bool" setter="set_local_to_scene" getter="is_local_to_scene" overrides="Resource" default="false" />
 		<member name="size_override" type="Vector2" setter="set_size_override" getter="get_size_override" default="Vector2(0, 0)">
 			Allows overriding the texture's size (for 2D only).
 		</member>

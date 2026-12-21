@@ -61,7 +61,7 @@ Core resource ownership, binary resource serialization, audio streams, shader in
 
 ## Standalone native runtime build
 
-The `forge_native_only` SCons option builds a desktop template without the scene library or scripting modules. The ASTC codec and GLSL compiler remain available to the graphics drivers. The current demonstration needs the core, graphics and input capabilities, while physics, navigation and XR are disabled for this profile. The ordinary template remains available for transitional regression testing. Shader, material, mesh and navigation geometry resources now live in their respective engine servers. Scene geometry parsing bindings are installed only in the legacy runtime.
+The `forge_native_only` SCons option builds a desktop template without the scene library or scripting modules. The ASTC codec and GLSL compiler remain available to the graphics drivers. The native runtime retains graphics, input, audio, physics, navigation, text, image codecs, resource serialization, TLS and other scene-independent libraries. XR is disabled for this profile pending its scene integration migration. The ordinary template remains available for transitional regression testing. Shader, material, mesh and navigation geometry resources now live in their respective engine servers. Scene geometry parsing bindings are installed only in the legacy runtime.
 
 ```sh
 PYTHONPATH=.ai/tmp/scons python3 .ai/tmp/scons/bin/scons platform=macos arch=arm64 target=template_debug forge_native_only=yes tests=no dev_mode=yes optimize=none debug_symbols=no vulkan=no metal=no angle=no accesskit=no scu_build=yes extra_suffix=forge_native -j4
@@ -81,3 +81,30 @@ The native-only build now excludes the NodePath implementation and conversion bi
 `NativeGraphicsApplication` and `GraphicsContext` expose the application lifecycle to native code. The runtime owns frame coordination and rendering handles. Applications own their own data, may handle typed key and pointer events, and can poll key state. A close request stops updates and rendering before shutdown.
 
 The standalone macOS build and five-frame smoke test passed with no legacy scene architecture class or autoload symbols in the native build archives. Desktop CI run 50731205303 exposed an ANGLE link dependency on ASTC and an MSVC warning in a shader compiler switch with no enabled cases. The scene-independent ASTC and GLSL compiler modules are retained, and the unsupported shader-language path no longer relies on a switch with an empty case list. Cross-platform confirmation requires the next CI run.
+
+## Code-first runtime demonstrations
+
+A desktop build without an explicit target selects the standalone native runtime. Explicit editor builds remain available to exercise the inherited regression suite. The native runtime does not link the original scene library or any GDScript module, and it does not expose NodePath, autoload declarations, scene-group caches or scene-local resource management. Binary resources use explicit local resource identifiers and retain their existing serialized identifier layout.
+
+The application specification declares the title, dimensions, factory function and required capabilities. The runtime manages input, frame scheduling, fixed-timestep physics and navigation, initialization and orderly cleanup. Startup functions return an engine error, and shutdown releases partially initialized resources as well as resources from successful runs.
+
+The executable exposes the following native demonstrations through `--forge-run`.
+
+| Application | Behavior |
+| --- | --- |
+| `word-count` | One-shot terminal application with typed arguments and process exit status. |
+| `graphics-demo` | Shader material, pointer input, rectangle drawing and graphical lifecycle. |
+| `physics-demo` | Explicit 2D and 3D physics spaces, shapes, rigid bodies and fixed-timestep simulation. |
+| `navigation-demo` | Procedural geometry, mesh baking and 2D/3D path queries. |
+| `audio-demo` | Generated PCM audio mixed into an in-memory buffer and visualized without device playback. |
+| `resources-demo` | SVG and PNG image processing, binary shader material serialization, embedded font shaping and text rendering. |
+
+```sh
+python3 tests/forge_native_runtime.py bin/caldrex-forge.macos.template_debug.arm64 --native-only
+```
+
+All six demonstrations passed locally using the standalone macOS build. The native-only archive inspection found no defined Node, SceneTree, PackedScene, NodePath, GDScript or autoload symbols. The desktop identity includes an original geometric amber mark, wordmark, boot splash, editor icons, Windows icons, macOS icons and Linux application metadata.
+
+Desktop CI run 50736724803 passed all native-only matrix entries and all other jobs except the Linux Mono editor documentation check. That check exposed changed inferred texture defaults following the resource extraction. All 20 generated documentation corrections were verified against local `--doctool` output. The expanded capability matrix requires a fresh CI run.
+
+The complete macOS editor regression suite passed with an isolated, writable application data and cache environment and the original source fixtures. All 1,465 test cases and 530,259 assertions passed. The earlier nine local failures were caused by the test environment.

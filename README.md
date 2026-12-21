@@ -6,7 +6,7 @@ Caldrex Forge is a code-first, general-purpose application engine derived from G
 
 See [Caldrex Forge development](CALDREX_DEVELOPMENT.md) for the current build commands, runtime demonstrations, baseline results and implementation status.
 
-The standalone native desktop build uses `forge_native_only=yes` with a template target and `tests=no`. The inherited editor and export targets are available during the architectural migration.
+A desktop build without an explicit target defaults to the standalone native runtime. `forge_native_only=yes` can also be used with an explicit template target and `tests=no`. Explicit editor and legacy template targets remain available for regression testing. Run the built executable with `--help` to list native applications.
 
 ## License and upstream
 

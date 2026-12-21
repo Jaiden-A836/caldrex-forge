@@ -61,7 +61,4 @@
 			</description>
 		</method>
 	</methods>
-	<members>
-		<member name="resource_local_to_scene" type="bool" setter="set_local_to_scene" getter="is_local_to_scene" overrides="Resource" default="false" />
-	</members>
 </class>
