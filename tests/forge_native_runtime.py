@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise native Caldrex Forge entry points through the built engine."""
 
+import re
 import subprocess
 import sys
 import tempfile
@@ -9,12 +10,22 @@ from pathlib import Path
 REPOSITORY = Path(__file__).resolve().parents[1]
 
 
-def invoke(engine, arguments, *, cwd=REPOSITORY, expected_status=0, expected_output=None):
+def invoke(engine, arguments, *, cwd=REPOSITORY, expected_status=0, expected_output=None, allow_x11_vsync_warning=False):
     result = subprocess.run([str(engine), *arguments], cwd=cwd, capture_output=True, text=True, timeout=30)
     if result.returncode != expected_status or (expected_output is not None and result.stdout != expected_output):
         raise RuntimeError(f"{arguments}: exit {result.returncode}\n{result.stdout}\n{result.stderr}")
-    if expected_status == 0 and result.stderr:
-        raise RuntimeError(f"{arguments}: {result.stderr}")
+    stderr = result.stderr
+    if allow_x11_vsync_warning:
+        # Xvfb provides no GLX swap control extension. Other diagnostics still fail the smoke test.
+        stderr = re.sub(
+            r"^WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver\.\n"
+            r"[ \t]+at: set_use_vsync \(platform/linuxbsd/x11/gl_manager_x11\.cpp:\d+\)\n",
+            "",
+            stderr,
+            flags=re.MULTILINE,
+        )
+    if expected_status == 0 and stderr:
+        raise RuntimeError(f"{arguments}: {stderr}")
     return result
 
 
@@ -44,7 +55,7 @@ def check_graphics(engine, windowed=False):
             args.extend(["--display-driver", "x11", "--rendering-method", "gl_compatibility"])
         else:
             args.append("--headless")
-        result = invoke(engine, args, cwd=project)
+        result = invoke(engine, args, cwd=project, allow_x11_vsync_warning=windowed)
         if "Caldrex Forge graphics: startup" not in result.stdout or "shutdown after 5 frames" not in result.stdout:
             raise RuntimeError(f"Unexpected lifecycle output:\n{result.stdout}")
 
