@@ -31,6 +31,7 @@
 #pragma once
 
 void bind_legacy_scene_resource_methods();
+void configure_legacy_scene_navigation_bindings(bool p_enabled);
 void register_scene_types();
 void unregister_scene_types();
 void register_scene_singletons();

@@ -132,19 +132,16 @@
 #include "scene/resources/gradient_texture.h"
 #include "scene/resources/immediate_mesh.h"
 #include "scene/resources/label_settings.h"
-#include "scene/resources/material.h"
 #include "scene/resources/mesh_data_tool.h"
 #include "scene/resources/mesh_texture.h"
 #include "scene/resources/multimesh.h"
 #if !defined(NAVIGATION_2D_DISABLED) || !defined(NAVIGATION_3D_DISABLED)
-#include "scene/resources/navigation_mesh.h"
 #endif // !defined(NAVIGATION_2D_DISABLED) || !defined(NAVIGATION_3D_DISABLED)
 #include "scene/resources/dpi_texture.h"
 #include "scene/resources/packed_scene.h"
 #include "scene/resources/particle_process_material.h"
 #include "scene/resources/portable_compressed_texture.h"
 #include "scene/resources/resource_format_text.h"
-#include "scene/resources/shader_resource_format.h"
 #include "scene/resources/skeleton_profile.h"
 #include "scene/resources/sky.h"
 #include "scene/resources/streamed_texture.h"
@@ -152,7 +149,6 @@
 #include "scene/resources/style_box_flat.h"
 #include "scene/resources/style_box_line.h"
 #include "scene/resources/style_box_texture.h"
-#include "scene/resources/surface_tool.h"
 #include "scene/resources/syntax_highlighter.h"
 #include "scene/resources/text_line.h"
 #include "scene/resources/text_paragraph.h"
@@ -210,7 +206,9 @@
 #include "scene/2d/navigation/navigation_link_2d.h"
 #include "scene/2d/navigation/navigation_obstacle_2d.h"
 #include "scene/2d/navigation/navigation_region_2d.h"
-#include "scene/resources/2d/navigation_polygon.h"
+#include "servers/navigation_2d/navigation_mesh_source_geometry_data_2d.h"
+#include "servers/navigation_2d/navigation_polygon.h"
+#include "servers/navigation_2d/navigation_server_2d.h"
 #endif // NAVIGATION_2D_DISABLED
 
 #ifndef _3D_DISABLED
@@ -273,7 +271,6 @@
 #include "scene/resources/3d/joint_limitation_3d.h"
 #include "scene/resources/3d/joint_limitation_cone_3d.h"
 #include "scene/resources/3d/mesh_library.h"
-#include "scene/resources/3d/navigation_mesh_source_geometry_data_3d.h"
 #include "scene/resources/3d/primitive_meshes.h"
 #include "scene/resources/3d/sky_material.h"
 #include "scene/resources/3d/world_3d.h"
@@ -282,7 +279,8 @@
 #include "scene/3d/navigation/navigation_link_3d.h"
 #include "scene/3d/navigation/navigation_obstacle_3d.h"
 #include "scene/3d/navigation/navigation_region_3d.h"
-#include "scene/resources/3d/navigation_mesh_source_geometry_data_3d.h"
+#include "servers/navigation_3d/navigation_mesh_source_geometry_data_3d.h"
+#include "servers/navigation_3d/navigation_server_3d.h"
 #endif // NAVIGATION_3D_DISABLED
 #ifndef XR_DISABLED
 #include "scene/3d/xr/xr_body_modifier_3d.h"
@@ -355,17 +353,16 @@
 #include "scene/3d/physics/vehicle_body_3d.h"
 #include "scene/resources/3d/box_shape_3d.h"
 #include "scene/resources/3d/capsule_shape_3d.h"
-#include "scene/resources/3d/concave_polygon_shape_3d.h"
-#include "scene/resources/3d/convex_polygon_shape_3d.h"
 #include "scene/resources/3d/cylinder_shape_3d.h"
 #include "scene/resources/3d/height_map_shape_3d.h"
 #include "scene/resources/3d/importer_mesh.h"
 #include "scene/resources/3d/mesh_library.h"
-#include "scene/resources/3d/navigation_mesh_source_geometry_data_3d.h"
 #include "scene/resources/3d/primitive_meshes.h"
 #include "scene/resources/3d/separation_ray_shape_3d.h"
 #include "scene/resources/3d/sphere_shape_3d.h"
 #include "scene/resources/3d/world_boundary_shape_3d.h"
+#include "servers/physics_3d/concave_polygon_shape_3d.h"
+#include "servers/physics_3d/convex_polygon_shape_3d.h"
 #endif // PHYSICS_3D_DISABLED
 
 static Ref<ResourceFormatSaverText> resource_saver_text;
@@ -375,9 +372,6 @@ static Ref<ResourceFormatLoaderCompressedTexture2D> resource_loader_compressed_t
 static Ref<ResourceFormatLoaderStreamedTexture2D> resource_loader_streamed_texture;
 static Ref<ResourceFormatLoaderCompressedTextureLayered> resource_loader_texture_layered;
 static Ref<ResourceFormatLoaderCompressedTexture3D> resource_loader_texture_3d;
-
-static Ref<ResourceFormatSaverShader> resource_saver_shader;
-static Ref<ResourceFormatLoaderShader> resource_loader_shader;
 
 static void inspect_packed_scene_classes(const Ref<Resource> &p_resource, HashSet<StringName> *r_classes) {
 	Ref<PackedScene> scene = p_resource;
@@ -413,10 +407,33 @@ void bind_legacy_scene_resource_methods() {
 	ClassDB::bind_method(D_METHOD("get_local_scene"), &Resource::get_local_scene);
 }
 
+void configure_legacy_scene_navigation_bindings(bool p_enabled) {
+#ifndef NAVIGATION_2D_DISABLED
+	NavigationServer2D::set_legacy_scene_method_binder(p_enabled ? +[]() {
+		ClassDB::bind_method(D_METHOD("parse_source_geometry_data", "navigation_polygon", "source_geometry_data", "root_node", "callback"), &NavigationServer2D::parse_source_geometry_data, DEFVAL(Callable()));
+	}
+																 : nullptr);
+#endif
+#if !defined(NAVIGATION_3D_DISABLED) && !defined(_3D_DISABLED)
+	NavigationServer3D::set_legacy_scene_method_binder(p_enabled ? +[]() {
+		ClassDB::bind_method(D_METHOD("parse_source_geometry_data", "navigation_mesh", "source_geometry_data", "root_node", "callback"), &NavigationServer3D::parse_source_geometry_data, DEFVAL(Callable()));
+#ifndef DISABLE_DEPRECATED
+		ClassDB::bind_method(D_METHOD("region_bake_navigation_mesh", "navigation_mesh", "root_node"), &NavigationServer3D::region_bake_navigation_mesh);
+#endif
+	}
+																 : nullptr);
+#endif
+}
+
 void register_scene_types() {
 	OS::get_singleton()->benchmark_begin_measure("Scene", "Register Types");
 
 	SceneStringNames::create();
+	Shader::set_native_shader_inspector([](RID p_shader) {
+		if (SceneTree *tree = SceneTree::get_singleton()) {
+			tree->call_group_flags(SceneTree::GROUP_CALL_DEFERRED, "_native_shader_source_visualizer", "_inspect_shader", p_shader);
+		}
+	});
 
 	OS::get_singleton()->yield(); // may take time to init
 
@@ -455,14 +472,6 @@ void register_scene_types() {
 	resource_loader_text.instantiate();
 	ResourceLoader::add_resource_format_loader(resource_loader_text, true);
 
-	if constexpr (GD_IS_CLASS_ENABLED(Shader)) {
-		resource_saver_shader.instantiate();
-		ResourceSaver::add_resource_format_saver(resource_saver_shader, true);
-
-		resource_loader_shader.instantiate();
-		ResourceLoader::add_resource_format_loader(resource_loader_shader, true);
-	}
-
 	OS::get_singleton()->yield(); // may take time to init
 
 	GDREGISTER_CLASS(Node);
@@ -470,9 +479,6 @@ void register_scene_types() {
 	GDREGISTER_ABSTRACT_CLASS(InstancePlaceholder);
 
 	GDREGISTER_ABSTRACT_CLASS(CanvasItem);
-
-	GDREGISTER_VIRTUAL_CLASS(Material);
-	GDREGISTER_CLASS(PlaceholderMaterial);
 
 	GDREGISTER_ABSTRACT_CLASS(Viewport);
 	GDREGISTER_CLASS(SubViewport);
@@ -800,7 +806,6 @@ void register_scene_types() {
 #endif // PHYSICS_3D_DISABLED
 
 #ifndef NAVIGATION_3D_DISABLED
-	GDREGISTER_CLASS(NavigationMeshSourceGeometryData3D);
 	GDREGISTER_CLASS(NavigationRegion3D);
 	GDREGISTER_CLASS(NavigationAgent3D);
 	GDREGISTER_CLASS(NavigationObstacle3D);
@@ -812,9 +817,6 @@ void register_scene_types() {
 
 	/* REGISTER SHADER */
 
-	GDREGISTER_CLASS(Shader);
-
-	GDREGISTER_CLASS(ShaderMaterial);
 	GDREGISTER_CLASS(CanvasTexture);
 	GDREGISTER_CLASS(CanvasItemMaterial);
 
@@ -905,18 +907,12 @@ void register_scene_types() {
 
 	/* REGISTER RESOURCES */
 
-	GDREGISTER_ABSTRACT_CLASS(Shader);
 	GDREGISTER_CLASS(ParticleProcessMaterial);
 	SceneTree::add_idle_callback(ParticleProcessMaterial::flush_changes);
 	ParticleProcessMaterial::init_shaders();
 
-	GDREGISTER_VIRTUAL_CLASS(Mesh);
-	GDREGISTER_CLASS(MeshConvexDecompositionSettings);
-	GDREGISTER_CLASS(ArrayMesh);
-	GDREGISTER_CLASS(PlaceholderMesh);
 	GDREGISTER_CLASS(ImmediateMesh);
 	GDREGISTER_CLASS(MultiMesh);
-	GDREGISTER_CLASS(SurfaceTool);
 	GDREGISTER_CLASS(MeshDataTool);
 
 #ifndef _3D_DISABLED
@@ -934,14 +930,10 @@ void register_scene_types() {
 	GDREGISTER_CLASS(TubeTrailMesh);
 	GDREGISTER_CLASS(RibbonTrailMesh);
 	GDREGISTER_CLASS(PointMesh);
-	GDREGISTER_ABSTRACT_CLASS(BaseMaterial3D);
-	GDREGISTER_CLASS(StandardMaterial3D);
-	GDREGISTER_CLASS(ORMMaterial3D);
 	GDREGISTER_CLASS(ProceduralSkyMaterial);
 	GDREGISTER_CLASS(PanoramaSkyMaterial);
 	GDREGISTER_CLASS(PhysicalSkyMaterial);
 	SceneTree::add_idle_callback(BaseMaterial3D::flush_changes);
-	BaseMaterial3D::init_shaders();
 
 	GDREGISTER_CLASS(MeshLibrary);
 
@@ -1061,14 +1053,9 @@ void register_scene_types() {
 
 #endif // _2D_DISABLED
 
-#if !defined(NAVIGATION_2D_DISABLED) || !defined(NAVIGATION_3D_DISABLED)
-	GDREGISTER_CLASS(NavigationMesh);
-#endif // !defined(NAVIGATION_2D_DISABLED) || !defined(NAVIGATION_3D_DISABLED)
-
 #ifndef _2D_DISABLED
 
 #ifndef NAVIGATION_2D_DISABLED
-	GDREGISTER_CLASS(NavigationPolygon);
 	GDREGISTER_CLASS(NavigationRegion2D);
 	GDREGISTER_CLASS(NavigationAgent2D);
 	GDREGISTER_CLASS(NavigationObstacle2D);
@@ -1345,6 +1332,7 @@ void register_scene_types() {
 }
 
 void unregister_scene_types() {
+	Shader::set_native_shader_inspector(nullptr);
 	if constexpr (GD_IS_CLASS_ENABLED(PackedScene)) {
 		ResourceFormatLoaderBinary::unregister_nested_class_inspector("PackedScene");
 	}
@@ -1383,17 +1371,8 @@ void unregister_scene_types() {
 	ResourceLoader::remove_resource_format_loader(resource_loader_text);
 	resource_loader_text.unref();
 
-	if constexpr (GD_IS_CLASS_ENABLED(Shader)) {
-		ResourceSaver::remove_resource_format_saver(resource_saver_shader);
-		resource_saver_shader.unref();
-
-		ResourceLoader::remove_resource_format_loader(resource_loader_shader);
-		resource_loader_shader.unref();
-	}
-
-	// StandardMaterial3D is not initialized when 3D is disabled, so it shouldn't be cleaned up either
+	// The 3D resources are only initialized when 3D is enabled.
 #ifndef _3D_DISABLED
-	BaseMaterial3D::finish_shaders();
 	PhysicalSkyMaterial::cleanup_shader();
 	PanoramaSkyMaterial::cleanup_shader();
 	ProceduralSkyMaterial::cleanup_shader();
