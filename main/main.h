@@ -57,6 +57,8 @@ class Main {
 	static uint32_t frame;
 	static bool force_redraw_requested;
 	static int iterating;
+	static void draw_frame(double p_delta);
+	static bool iterate_native_graphics();
 
 public:
 	static bool is_cmdline_tool();

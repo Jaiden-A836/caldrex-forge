@@ -48,10 +48,12 @@
 #include "core/io/file_access_zip.h"
 #include "core/io/image.h"
 #include "core/io/image_loader.h"
+#include "core/io/resource.h"
 #include "core/io/resource_loader.h"
 #include "core/io/resource_saver.h"
 #include "core/object/class_db.h"
 #include "core/object/message_queue.h"
+#include "core/object/property_list_helper.h"
 #include "core/object/script_language.h"
 #include "core/os/os.h"
 #include "core/os/process_id.h"
@@ -68,7 +70,6 @@
 #include "main/splash.gen.h"
 #include "scene/main/scene_tree.h"
 #include "scene/main/window.h"
-#include "scene/property_list_helper.h"
 #include "scene/register_scene_types.h"
 #include "scene/resources/packed_scene.h"
 #include "scene/theme/theme_db.h"
@@ -710,6 +711,7 @@ Error Main::test_setup() {
 
 	engine = memnew(Engine);
 
+	Resource::set_legacy_scene_method_binder(bind_legacy_scene_resource_methods);
 	register_core_types();
 	register_core_driver_types();
 
@@ -1026,6 +1028,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 
 	MAIN_PRINT("Main: Initialize CORE");
 
+	Resource::set_legacy_scene_method_binder(forge_graphics_demo ? nullptr : bind_legacy_scene_resource_methods);
 	register_core_types();
 	register_core_driver_types();
 
@@ -3666,7 +3669,7 @@ Error Main::setup2(bool p_show_boot_logo) {
 
 	/* Initialize Audio Driver */
 
-	{
+	if (!forge_graphics_demo) {
 		OS::get_singleton()->benchmark_begin_measure("Servers", "Audio");
 
 		AudioDriverManager::initialize(audio_driver_idx);
@@ -3681,7 +3684,7 @@ Error Main::setup2(bool p_show_boot_logo) {
 #ifndef XR_DISABLED
 	/* Initialize XR Server */
 
-	{
+	if (!forge_graphics_demo) {
 		OS::get_singleton()->benchmark_begin_measure("Servers", "XR");
 
 		xr_server = memnew(XRServer);
@@ -3858,14 +3861,14 @@ Error Main::setup2(bool p_show_boot_logo) {
 	MAIN_PRINT("Main: Load Navigation");
 #endif // !defined(NAVIGATION_2D_DISABLED) || !defined(NAVIGATION_3D_DISABLED)
 
+	if (!forge_graphics_demo) {
 #ifndef NAVIGATION_3D_DISABLED
-	NavigationServer3DManager::initialize_server();
+		NavigationServer3DManager::initialize_server();
 #endif // NAVIGATION_3D_DISABLED
 #ifndef NAVIGATION_2D_DISABLED
-	NavigationServer2DManager::initialize_server();
+		NavigationServer2DManager::initialize_server();
 #endif // NAVIGATION_2D_DISABLED
 
-	if (!forge_graphics_demo) {
 		register_scene_types();
 		register_driver_types();
 		register_scene_singletons();
@@ -3932,18 +3935,20 @@ Error Main::setup2(bool p_show_boot_logo) {
 
 	OS::get_singleton()->benchmark_begin_measure("Startup", "Finalize Setup");
 
-	camera_server = CameraServer::create();
+	if (!forge_graphics_demo) {
+		camera_server = CameraServer::create();
 
-	MAIN_PRINT("Main: Load Physics");
+		MAIN_PRINT("Main: Load Physics");
 
 #ifndef PHYSICS_2D_DISABLED
-	PhysicsServer2DManager::initialize_server();
+		PhysicsServer2DManager::initialize_server();
 #endif // PHYSICS_2D_DISABLED
 #ifndef PHYSICS_3D_DISABLED
-	PhysicsServer3DManager::initialize_server();
+		PhysicsServer3DManager::initialize_server();
 #endif // PHYSICS_3D_DISABLED
 
-	register_server_singletons();
+		register_server_singletons();
+	}
 
 	// This loads global classes, so it must happen before custom loaders and savers are registered
 	if (!forge_graphics_demo) {
@@ -4134,8 +4139,25 @@ int Main::start() {
 
 	main_timer_sync.init(OS::get_singleton()->get_ticks_usec());
 	if (forge_graphics_demo) {
-		ERR_FAIL_COND_V_MSG(ClassDB::class_exists("Node") || ClassDB::class_exists("SceneTree") || ClassDB::class_exists("PackedScene") || ScriptServer::get_language_count() != 0, EXIT_FAILURE, "Native graphics must start without scene classes or scripting languages.");
+		ERR_FAIL_COND_V_MSG(ClassDB::class_exists("Node") || ClassDB::class_exists("SceneTree") || ClassDB::class_exists("PackedScene") || ClassDB::has_method("Resource", "get_local_scene") || ScriptServer::get_language_count() != 0, EXIT_FAILURE, "Native graphics must start without scene classes or scripting languages.");
+		ERR_FAIL_COND_V_MSG(audio_server || camera_server, EXIT_FAILURE, "Native graphics has unrequested audio or camera capabilities.");
+#ifndef XR_DISABLED
+		ERR_FAIL_COND_V_MSG(xr_server, EXIT_FAILURE, "Native graphics has an unrequested XR capability.");
+#endif
+#ifndef PHYSICS_2D_DISABLED
+		ERR_FAIL_COND_V_MSG(PhysicsServer2D::get_singleton(), EXIT_FAILURE, "Native graphics has an unrequested 2D physics capability.");
+#endif
+#ifndef PHYSICS_3D_DISABLED
+		ERR_FAIL_COND_V_MSG(PhysicsServer3D::get_singleton(), EXIT_FAILURE, "Native graphics has an unrequested 3D physics capability.");
+#endif
+#ifndef NAVIGATION_2D_DISABLED
+		ERR_FAIL_COND_V_MSG(NavigationServer2D::get_singleton(), EXIT_FAILURE, "Native graphics has an unrequested 2D navigation capability.");
+#endif
+#ifndef NAVIGATION_3D_DISABLED
+		ERR_FAIL_COND_V_MSG(NavigationServer3D::get_singleton(), EXIT_FAILURE, "Native graphics has an unrequested 3D navigation capability.");
+#endif
 		OS::get_singleton()->set_main_loop(Forge::create_native_graphics_loop());
+		last_ticks = OS::get_singleton()->get_ticks_usec();
 		GDExtensionManager::get_singleton()->startup();
 		OS::get_singleton()->benchmark_end_measure("Startup", "Main::Start");
 		return EXIT_SUCCESS;
@@ -5015,11 +5037,67 @@ static uint64_t physics_process_max = 0;
 static uint64_t process_max = 0;
 static uint64_t navigation_process_max = 0;
 
+void Main::draw_frame(double p_delta) {
+	GodotProfileZoneGroupedFirst(_profile_zone, "RenderingServer::sync");
+	RenderingServer::get_singleton()->sync(); //sync if still drawing from previous frames.
+
+	GodotProfileZoneGrouped(_profile_zone, "RenderingServer::draw");
+#ifdef RD_ENABLED
+	const bool has_pending_resources_for_processing = RD::get_singleton() && RD::get_singleton()->has_pending_resources_for_processing();
+#else
+	const bool has_pending_resources_for_processing = false;
+#endif // RD_ENABLED
+	bool wants_present = (DisplayServer::get_singleton()->can_any_window_draw() ||
+								 DisplayServer::get_singleton()->has_additional_outputs()) &&
+			RenderingServer::get_singleton()->is_render_loop_enabled();
+
+	if (wants_present || has_pending_resources_for_processing) {
+		wants_present |= force_redraw_requested;
+		if ((!force_redraw_requested) && OS::get_singleton()->is_in_low_processor_usage_mode()) {
+			if (RenderingServer::get_singleton()->has_changed()) {
+				RenderingServer::get_singleton()->draw(wants_present, p_delta); // flush visual commands
+				Engine::get_singleton()->increment_frames_drawn();
+			}
+		} else {
+			RenderingServer::get_singleton()->draw(wants_present, p_delta); // flush visual commands
+			Engine::get_singleton()->increment_frames_drawn();
+			force_redraw_requested = false;
+		}
+	}
+}
+
+bool Main::iterate_native_graphics() {
+	const uint64_t ticks = OS::get_singleton()->get_ticks_usec();
+	const double delta = fixed_fps > 0 ? 1.0 / fixed_fps : double(ticks - last_ticks) / 1000000.0;
+	last_ticks = ticks;
+	Engine::get_singleton()->_frame_ticks = ticks;
+	Engine::get_singleton()->_process_step = delta;
+
+	iterating++;
+	Input::get_singleton()->flush_buffered_events();
+	const bool application_exit = OS::get_singleton()->get_main_loop()->process(delta);
+	message_queue->flush();
+	if (!application_exit) {
+		draw_frame(delta);
+	}
+	Engine::get_singleton()->_process_frames++;
+	iterating--;
+
+	const bool exit = application_exit || (quit_after > 0 && Engine::get_singleton()->_process_frames >= quit_after);
+	if (!exit && fixed_fps == -1) {
+		OS::get_singleton()->add_frame_delay(DisplayServer::get_singleton()->window_can_draw(), false);
+	}
+	return exit;
+}
+
 // Return false means iterating further, returning true means `OS::run`
 // will terminate the program. In case of failure, the OS exit code needs
 // to be set explicitly here (defaults to EXIT_SUCCESS).
 bool Main::iteration() {
 	GodotProfileZone("Main::iteration");
+	if (forge_graphics_demo) {
+		return iterate_native_graphics();
+	}
 	GodotProfileZoneGroupedFirst(_profile_zone, "prepare");
 	iterating++;
 
@@ -5173,32 +5251,7 @@ bool Main::iteration() {
 	NavigationServer3D::get_singleton()->process(process_step * time_scale);
 #endif // NAVIGATION_3D_DISABLED
 
-	GodotProfileZoneGrouped(_profile_zone, "RenderingServer::sync");
-	RenderingServer::get_singleton()->sync(); //sync if still drawing from previous frames.
-
-	GodotProfileZoneGrouped(_profile_zone, "RenderingServer::draw");
-#ifdef RD_ENABLED
-	const bool has_pending_resources_for_processing = RD::get_singleton() && RD::get_singleton()->has_pending_resources_for_processing();
-#else
-	const bool has_pending_resources_for_processing = false;
-#endif // RD_ENABLED
-	bool wants_present = (DisplayServer::get_singleton()->can_any_window_draw() ||
-								 DisplayServer::get_singleton()->has_additional_outputs()) &&
-			RenderingServer::get_singleton()->is_render_loop_enabled();
-
-	if (wants_present || has_pending_resources_for_processing) {
-		wants_present |= force_redraw_requested;
-		if ((!force_redraw_requested) && OS::get_singleton()->is_in_low_processor_usage_mode()) {
-			if (RenderingServer::get_singleton()->has_changed()) {
-				RenderingServer::get_singleton()->draw(wants_present, scaled_step); // flush visual commands
-				Engine::get_singleton()->increment_frames_drawn();
-			}
-		} else {
-			RenderingServer::get_singleton()->draw(wants_present, scaled_step); // flush visual commands
-			Engine::get_singleton()->increment_frames_drawn();
-			force_redraw_requested = false;
-		}
-	}
+	draw_frame(scaled_step);
 
 	process_ticks = OS::get_singleton()->get_ticks_usec() - process_begin;
 	process_max = MAX(process_ticks, process_max);
@@ -5356,9 +5409,7 @@ void Main::cleanup(bool p_force) {
 
 	ResourceLoader::remove_custom_loaders();
 	ResourceSaver::remove_custom_savers();
-	if (!forge_graphics_demo) {
-		PropertyListHelper::clear_base_helpers();
-	}
+	PropertyListHelper::clear_base_helpers();
 
 	// Remove the lock file if the engine exits successfully. Some automated processes such as
 	// --export/--import can bypass and/or finish faster than the existing check to remove the lock file.
@@ -5423,19 +5474,27 @@ void Main::cleanup(bool p_force) {
 
 // Before deinitializing server extensions, finalize servers which may be loaded as extensions.
 #ifndef NAVIGATION_2D_DISABLED
-	NavigationServer2DManager::finalize_server();
+	if (!forge_graphics_demo) {
+		NavigationServer2DManager::finalize_server();
+	}
 	NavigationServer2DManager::finalize_server_manager();
 #endif // NAVIGATION_2D_DISABLED
 #ifndef NAVIGATION_3D_DISABLED
-	NavigationServer3DManager::finalize_server();
+	if (!forge_graphics_demo) {
+		NavigationServer3DManager::finalize_server();
+	}
 	NavigationServer3DManager::finalize_server_manager();
 #endif // NAVIGATION_3D_DISABLED
 
 #ifndef PHYSICS_2D_DISABLED
-	PhysicsServer2DManager::finalize_server();
+	if (!forge_graphics_demo) {
+		PhysicsServer2DManager::finalize_server();
+	}
 #endif // PHYSICS_2D_DISABLED
 #ifndef PHYSICS_3D_DISABLED
-	PhysicsServer3DManager::finalize_server();
+	if (!forge_graphics_demo) {
+		PhysicsServer3DManager::finalize_server();
+	}
 #endif // PHYSICS_3D_DISABLED
 
 	GDExtensionManager::get_singleton()->deinitialize_extensions(GDExtension::INITIALIZATION_LEVEL_SERVERS);
