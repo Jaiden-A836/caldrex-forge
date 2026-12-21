@@ -3,4 +3,8 @@ from misc.utility.scons_hints import *
 
 Import("env")
 
+env_thirdparty = env.Clone()
+env_thirdparty.disable_warnings()
+env_thirdparty.add_source_files(env.servers_sources, ["#thirdparty/misc/qoa.c"])
+
 env.add_source_files(env.servers_sources, "*.cpp")
