@@ -1058,8 +1058,10 @@ Variant JSON::_to_native(const Variant &p_json, bool p_allow_objects, int p_dept
 				return s.substr(2);
 			} else if (s.begins_with("sn:")) {
 				return StringName(s.substr(3));
+#ifndef FORGE_NATIVE_ONLY
 			} else if (s.begins_with("np:")) {
 				return NodePath(s.substr(3));
+#endif
 			}
 
 			ERR_FAIL_V_MSG(Variant(), "Invalid string, the type prefix is not recognized.");

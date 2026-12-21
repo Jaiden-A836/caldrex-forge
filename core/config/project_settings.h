@@ -67,11 +67,13 @@ public:
 	const static PackedStringArray get_unsupported_features(const PackedStringArray &p_project_features);
 #endif // TOOLS_ENABLED
 
+#ifndef FORGE_NATIVE_ONLY
 	struct AutoloadInfo {
 		StringName name;
 		String path;
 		bool is_singleton = false;
 	};
+#endif
 
 protected:
 	struct VariantContainer {
@@ -111,9 +113,11 @@ protected:
 	HashMap<StringName, LocalVector<Pair<StringName, StringName>>> feature_overrides;
 
 	LocalVector<String> hidden_prefixes;
+#ifndef FORGE_NATIVE_ONLY
 	HashMap<StringName, AutoloadInfo> autoloads;
 	HashMap<StringName, String> global_groups;
 	HashMap<StringName, HashSet<StringName>> scene_groups_cache;
+#endif
 
 	Array global_class_list;
 	bool is_global_class_list_loaded = false;
@@ -226,6 +230,7 @@ public:
 	PackedStringArray get_changed_settings() const;
 	bool check_changed_settings_in_group(const String &p_setting_prefix) const;
 
+#ifndef FORGE_NATIVE_ONLY
 	const HashMap<StringName, AutoloadInfo> &get_autoload_list() const;
 	void add_autoload(const AutoloadInfo &p_autoload, bool p_front_insert = false);
 	void remove_autoload(const StringName &p_autoload);
@@ -244,6 +249,7 @@ public:
 	void save_scene_groups_cache();
 	String get_scene_groups_cache_path() const;
 	void load_scene_groups_cache();
+#endif
 
 	// Testing a version allows fast cached GET_GLOBAL macros.
 	uint32_t get_version() const { return _version; }

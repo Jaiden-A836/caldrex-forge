@@ -339,6 +339,7 @@ Error ResourceLoaderBinary::parse_variant(Variant &r_v) {
 			r_v = StringName(get_unicode_string());
 		} break;
 
+#ifndef FORGE_NATIVE_ONLY
 		case VARIANT_NODE_PATH: {
 			Vector<StringName> names;
 			Vector<StringName> subnames;
@@ -364,6 +365,7 @@ Error ResourceLoaderBinary::parse_variant(Variant &r_v) {
 			r_v = np;
 
 		} break;
+#endif
 		case VARIANT_RID: {
 			r_v = f->get_32();
 		} break;
@@ -1743,6 +1745,7 @@ void ResourceFormatSaverBinaryInstance::write_variant(Ref<FileAccess> r_file, co
 
 		} break;
 
+#ifndef FORGE_NATIVE_ONLY
 		case Variant::NODE_PATH: {
 			r_file->store_32(VARIANT_NODE_PATH);
 			NodePath np = p_property;
@@ -1768,6 +1771,7 @@ void ResourceFormatSaverBinaryInstance::write_variant(Ref<FileAccess> r_file, co
 			}
 
 		} break;
+#endif
 		case Variant::RID: {
 			r_file->store_32(VARIANT_RID);
 			WARN_PRINT("Can't save RIDs.");
@@ -2023,6 +2027,7 @@ void ResourceFormatSaverBinaryInstance::_find_resources(const Variant &p_variant
 				_find_resources(kv.value);
 			}
 		} break;
+#ifndef FORGE_NATIVE_ONLY
 		case Variant::NODE_PATH: {
 			//take the chance and save node path strings
 			NodePath np = p_variant;
@@ -2034,6 +2039,7 @@ void ResourceFormatSaverBinaryInstance::_find_resources(const Variant &p_variant
 			}
 
 		} break;
+#endif
 		default: {
 		}
 	}

@@ -1831,13 +1831,17 @@ Variant Object::_get_bind(const StringName &p_name) const {
 	return get(p_name);
 }
 
+#ifndef FORGE_NATIVE_ONLY
 void Object::_set_indexed_bind(const NodePath &p_name, const Variant &p_value) {
 	set_indexed(p_name.get_as_property_path().get_subnames(), p_value);
 }
+#endif
 
+#ifndef FORGE_NATIVE_ONLY
 Variant Object::_get_indexed_bind(const NodePath &p_name) const {
 	return get_indexed(p_name.get_as_property_path().get_subnames());
 }
+#endif
 
 void Object::initialize_class() {
 	static SafeFlag initialized;
@@ -1979,8 +1983,10 @@ void Object::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("is_class", "class"), &Object::is_class);
 	ClassDB::bind_method(D_METHOD("set", "property", "value"), &Object::_set_bind);
 	ClassDB::bind_method(D_METHOD("get", "property"), &Object::_get_bind);
+#ifndef FORGE_NATIVE_ONLY
 	ClassDB::bind_method(D_METHOD("set_indexed", "property_path", "value"), &Object::_set_indexed_bind);
 	ClassDB::bind_method(D_METHOD("get_indexed", "property_path"), &Object::_get_indexed_bind);
+#endif
 	ClassDB::bind_method(D_METHOD("get_property_list"), &Object::_get_property_list_bind);
 	ClassDB::bind_method(D_METHOD("get_method_list"), &Object::_get_method_list_bind);
 	ClassDB::bind_method(D_METHOD("property_can_revert", "property"), &Object::property_can_revert);

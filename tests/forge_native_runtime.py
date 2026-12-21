@@ -10,7 +10,9 @@ from pathlib import Path
 REPOSITORY = Path(__file__).resolve().parents[1]
 
 
-def invoke(engine, arguments, *, cwd=REPOSITORY, expected_status=0, expected_output=None, allow_x11_vsync_warning=False):
+def invoke(
+    engine, arguments, *, cwd=REPOSITORY, expected_status=0, expected_output=None, allow_x11_vsync_warning=False
+):
     result = subprocess.run([str(engine), *arguments], cwd=cwd, capture_output=True, text=True, timeout=30)
     if result.returncode != expected_status or (expected_output is not None and result.stdout != expected_output):
         raise RuntimeError(f"{arguments}: exit {result.returncode}\n{result.stdout}\n{result.stderr}")
@@ -40,7 +42,7 @@ def check_cli(engine):
             raise RuntimeError(f"Missing usage diagnostic for {args}")
     invoke(engine, ["--version"])
     help_result = invoke(engine, ["--help"])
-    if "--forge-run" not in help_result.stdout:
+    if "Caldrex Forge" not in help_result.stdout or "--forge-run" not in help_result.stdout:
         raise RuntimeError("Native runtime is missing from engine help")
 
 
@@ -49,7 +51,8 @@ def check_graphics(engine, windowed=False):
     scratch.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="forge-native-", dir=scratch) as directory:
         project = Path(directory)
-        (project / "Godot/app_userdata/Caldrex Forge Native Graphics").mkdir(parents=True)
+        for engine_dir in ("Caldrex Forge", "caldrex-forge"):
+            (project / engine_dir / "app_userdata/Caldrex Forge Native Graphics").mkdir(parents=True)
         args = ["--forge-run", "graphics-demo", "--quit-after", "5"]
         if windowed:
             args.extend(["--display-driver", "x11", "--rendering-method", "gl_compatibility"])

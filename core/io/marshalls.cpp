@@ -140,6 +140,9 @@ static Error _decode_container_type(const uint8_t *&p_buffer, int &r_left, int *
 			}
 
 			ERR_FAIL_INDEX_V(bt, Variant::VARIANT_MAX, ERR_INVALID_DATA);
+#ifdef FORGE_NATIVE_ONLY
+			ERR_FAIL_COND_V(bt == Variant::NODE_PATH, ERR_INVALID_DATA);
+#endif
 			r_type.variant_type = (Variant::Type)bt;
 			if (!p_allow_objects && r_type.variant_type == Variant::OBJECT) {
 				r_type.class_name = EncodedObjectAsID::get_class_static();
@@ -187,6 +190,9 @@ Error decode_variant(Variant &r_variant, const uint8_t *p_buffer, int p_len, int
 	uint32_t header = decode_uint32(buf);
 
 	ERR_FAIL_COND_V((header & HEADER_TYPE_MASK) >= Variant::VARIANT_MAX, ERR_INVALID_DATA);
+#ifdef FORGE_NATIVE_ONLY
+	ERR_FAIL_COND_V((header & HEADER_TYPE_MASK) == Variant::NODE_PATH, ERR_INVALID_DATA);
+#endif
 
 	buf += 4;
 	len -= 4;
@@ -626,6 +632,7 @@ Error decode_variant(Variant &r_variant, const uint8_t *p_buffer, int p_len, int
 
 		} break;
 
+#ifndef FORGE_NATIVE_ONLY
 		case Variant::NODE_PATH: {
 			ERR_FAIL_COND_V(len < 4, ERR_INVALID_DATA);
 			int32_t strlen = decode_uint32(buf);
@@ -672,6 +679,7 @@ Error decode_variant(Variant &r_variant, const uint8_t *p_buffer, int p_len, int
 			}
 
 		} break;
+#endif
 		case Variant::RID: {
 			ERR_FAIL_COND_V(len < 8, ERR_INVALID_DATA);
 			uint64_t id = decode_uint64(buf);
@@ -1441,6 +1449,7 @@ Error encode_variant(const Variant &p_variant, uint8_t *p_buffer, int &r_len, bo
 			}
 
 		} break;
+#ifndef FORGE_NATIVE_ONLY
 		case Variant::NODE_PATH: {
 			NodePath np = p_variant;
 			if (buf) {
@@ -1490,6 +1499,7 @@ Error encode_variant(const Variant &p_variant, uint8_t *p_buffer, int &r_len, bo
 			}
 
 		} break;
+#endif
 		case Variant::STRING:
 		case Variant::STRING_NAME: {
 			_encode_string(p_variant, buf, r_len);

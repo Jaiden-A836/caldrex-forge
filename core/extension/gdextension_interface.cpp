@@ -606,7 +606,11 @@ static GDExtensionVariantFromTypeConstructorFunc gdextension_get_variant_from_ty
 		case GDEXTENSION_VARIANT_TYPE_STRING_NAME:
 			return VariantTypeConstructor<StringName>::variant_from_type;
 		case GDEXTENSION_VARIANT_TYPE_NODE_PATH:
+#ifndef FORGE_NATIVE_ONLY
 			return VariantTypeConstructor<NodePath>::variant_from_type;
+#else
+			return nullptr;
+#endif
 		case GDEXTENSION_VARIANT_TYPE_RID:
 			return VariantTypeConstructor<RID>::variant_from_type;
 		case GDEXTENSION_VARIANT_TYPE_OBJECT:
@@ -691,7 +695,11 @@ static GDExtensionTypeFromVariantConstructorFunc gdextension_get_variant_to_type
 		case GDEXTENSION_VARIANT_TYPE_STRING_NAME:
 			return VariantTypeConstructor<StringName>::type_from_variant;
 		case GDEXTENSION_VARIANT_TYPE_NODE_PATH:
+#ifndef FORGE_NATIVE_ONLY
 			return VariantTypeConstructor<NodePath>::type_from_variant;
+#else
+			return nullptr;
+#endif
 		case GDEXTENSION_VARIANT_TYPE_RID:
 			return VariantTypeConstructor<RID>::type_from_variant;
 		case GDEXTENSION_VARIANT_TYPE_OBJECT:
@@ -776,7 +784,11 @@ static GDExtensionVariantGetInternalPtrFunc gdextension_variant_get_ptr_internal
 		case GDEXTENSION_VARIANT_TYPE_STRING_NAME:
 			return reinterpret_cast<GDExtensionVariantGetInternalPtrFunc>(static_cast<StringName *(*)(Variant *)>(VariantInternal::get_string_name));
 		case GDEXTENSION_VARIANT_TYPE_NODE_PATH:
+#ifndef FORGE_NATIVE_ONLY
 			return reinterpret_cast<GDExtensionVariantGetInternalPtrFunc>(static_cast<NodePath *(*)(Variant *)>(VariantInternal::get_node_path));
+#else
+			return nullptr;
+#endif
 		case GDEXTENSION_VARIANT_TYPE_RID:
 			return reinterpret_cast<GDExtensionVariantGetInternalPtrFunc>(static_cast<RID *(*)(Variant *)>(VariantInternal::get_rid));
 		case GDEXTENSION_VARIANT_TYPE_OBJECT:

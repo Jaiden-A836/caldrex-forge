@@ -28,6 +28,7 @@
 /* SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                 */
 /**************************************************************************/
 
+#ifndef FORGE_NATIVE_ONLY
 #include "node_path.h"
 
 #include "core/variant/variant.h"
@@ -499,3 +500,5 @@ NodePath::NodePath(const String &p_path) {
 NodePath::~NodePath() {
 	unref();
 }
+
+#endif // FORGE_NATIVE_ONLY

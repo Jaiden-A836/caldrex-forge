@@ -302,6 +302,7 @@ bool ProjectSettings::_set(const StringName &p_name, const Variant &p_value) {
 
 	if (p_value.get_type() == Variant::NIL) {
 		props.erase(p_name);
+#ifndef FORGE_NATIVE_ONLY
 		if (p_name.string().begins_with("autoload/")) {
 			String node_name = p_name.string().get_slicec('/', 1);
 			if (autoloads.has(node_name)) {
@@ -313,6 +314,7 @@ bool ProjectSettings::_set(const StringName &p_name, const Variant &p_value) {
 				remove_global_group(group_name);
 			}
 		}
+#endif
 	} else {
 		if (p_name == CoreStringName(_custom_features)) {
 			Vector<String> custom_feature_array = String(p_value).split(",");
@@ -348,6 +350,7 @@ bool ProjectSettings::_set(const StringName &p_name, const Variant &p_value) {
 		} else {
 			props[p_name] = VariantContainer(p_value, last_order++);
 		}
+#ifndef FORGE_NATIVE_ONLY
 		if (p_name.string().begins_with("autoload_prepend/")) {
 			String node_name = p_name.string().get_slicec('/', 1);
 			AutoloadInfo autoload;
@@ -376,6 +379,7 @@ bool ProjectSettings::_set(const StringName &p_name, const Variant &p_value) {
 			String group_name = p_name.string().get_slicec('/', 1);
 			add_global_group(group_name, p_value);
 		}
+#endif
 	}
 
 	_version++;
@@ -903,7 +907,9 @@ Error ProjectSettings::setup(const String &p_path, const String &p_main_pack, bo
 
 	_configure_compression();
 
+#ifndef FORGE_NATIVE_ONLY
 	load_scene_groups_cache();
+#endif
 
 	project_loaded = err == OK;
 	return err;
@@ -1548,6 +1554,7 @@ bool ProjectSettings::has_custom_feature(const String &p_feature) const {
 	return custom_features.has(p_feature);
 }
 
+#ifndef FORGE_NATIVE_ONLY
 const HashMap<StringName, ProjectSettings::AutoloadInfo> &ProjectSettings::get_autoload_list() const {
 	return autoloads;
 }
@@ -1649,6 +1656,7 @@ void ProjectSettings::load_scene_groups_cache() {
 const HashMap<StringName, HashSet<StringName>> &ProjectSettings::get_scene_groups_cache() const {
 	return scene_groups_cache;
 }
+#endif // FORGE_NATIVE_ONLY
 
 #ifdef TOOLS_ENABLED
 void ProjectSettings::get_argument_options(const StringName &p_function, int p_idx, List<String> *r_options) const {
@@ -1759,7 +1767,9 @@ ProjectSettings::ProjectSettings() {
 	GLOBAL_DEF_BASIC(PropertyInfo(Variant::STRING, "application/config/description", PROPERTY_HINT_MULTILINE_TEXT), "");
 	GLOBAL_DEF_BASIC("application/config/version", "");
 	GLOBAL_DEF_INTERNAL(PropertyInfo(Variant::STRING, "application/config/tags"), PackedStringArray());
+#ifndef FORGE_NATIVE_ONLY
 	GLOBAL_DEF_BASIC(PropertyInfo(Variant::STRING, "application/run/main_scene", PROPERTY_HINT_FILE, "*.tscn,*.scn,*.res"), "");
+#endif
 	GLOBAL_DEF("application/run/disable_stdout", false);
 	GLOBAL_DEF("application/run/disable_stderr", false);
 	GLOBAL_DEF("application/run/print_header", true);
@@ -1770,7 +1780,9 @@ ProjectSettings::ProjectSettings() {
 	GLOBAL_DEF("application/config/project_settings_override", "");
 	GLOBAL_DEF("application/config/disable_project_settings_override", false);
 
+#ifndef FORGE_NATIVE_ONLY
 	GLOBAL_DEF("application/run/main_loop_type", "SceneTree");
+#endif
 	GLOBAL_DEF("application/config/auto_accept_quit", true);
 	GLOBAL_DEF("application/config/quit_on_go_back", true);
 
