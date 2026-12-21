@@ -88,6 +88,10 @@
   {
    "at": 1797808491.72415,
    "text": "Development CI 50673813935: desktop runtime passed on macOS, Windows and two Linux sanitizer builds. Fixed SDL/DBus joystick initialization for keyboard-only native graphics and shortened external godot-cpp archive path. Native graphical startup now bypasses legacy project file loading, scene/editor registration and GDScript registration. Local macOS native and original scene smoke checks passed. Next CI also runs a windowed Linux rendering smoke under Xvfb."
+  },
+  {
+   "at": 1797828020.239445,
+   "text": "Native-only desktop template builds without the scene library or modules; macOS dev-mode native CLI and graphical lifecycle smoke passed. Retained shader, material, mesh, navigation geometry and polygon shape resources extracted. Native link archives have no defined Node, SceneTree, PackedScene or GDScript class symbols; NodePath and legacy source remain. New desktop CI matrix validates native-only profile. Keep graphical lifecycle and scene removal step active until remaining dependencies and cross-platform results are verified."
   }
  ],
  "log": [
@@ -118,9 +122,17 @@
   {
    "at": 1797827864.1668391,
    "text": "prompt: <send_user_message_question_reply> [{\"answer\":\"Yes, commit and push\",\"question\":\"The native-only executable now builds without linking scene"
+  },
+  {
+   "at": 1797829021.688034,
+   "text": "prompt: GREAT JOB! ok now you may continue. do this: ceomptel all tasks before Stelox implmentation... once you are done with all those other tasks,"
+  },
+  {
+   "at": 1797829668.2770581,
+   "text": "prompt: <send_user_message_question_reply> [{\"answer\":\"Yes, commit and push\",\"question\":\"The native runtime now builds without Node, SceneTree, Pack"
   }
  ],
  "touched": [],
  "start_head": "4e91a806c8bd3b28659ab27f64f79a7e8697b58c",
- "updated": 1797827864.16688
+ "updated": 1797829668.2771032
 }
