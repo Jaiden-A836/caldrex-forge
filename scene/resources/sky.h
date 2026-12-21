@@ -31,7 +31,7 @@
 #pragma once
 
 #include "core/io/resource.h"
-#include "scene/resources/material.h"
+#include "servers/rendering/resources/material.h"
 
 class Sky : public Resource {
 	GDCLASS(Sky, Resource);

@@ -31,7 +31,7 @@
 #pragma once
 
 #include "core/templates/rid.h"
-#include "scene/resources/material.h"
+#include "servers/rendering/resources/material.h"
 
 class ProceduralSkyMaterial : public Material {
 	GDCLASS(ProceduralSkyMaterial, Material);

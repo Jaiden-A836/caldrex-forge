@@ -54,12 +54,15 @@ class NavigationServer2D : public Object {
 	GDCLASS(NavigationServer2D, Object);
 
 	static NavigationServer2D *singleton;
+	static void (*legacy_scene_method_binder)();
 
 protected:
 	static void _bind_methods();
 
 public:
 	static NavigationServer2D *get_singleton();
+	// Configure before class registration.
+	static void set_legacy_scene_method_binder(void (*p_binder)());
 
 	virtual TypedArray<RID> get_maps() const = 0;
 

@@ -35,19 +35,26 @@
 #include "core/config/project_settings.h"
 #include "core/object/callable_mp.h"
 #include "core/object/class_db.h"
-#include "scene/main/node.h" // IWYU pragma: keep. Needed to bind `Node *` arg.
 #include "servers/navigation_2d/navigation_mesh_source_geometry_data_2d.h" // IWYU pragma: keep. Bind `NavigationMeshSourceGeometryData2D`.
-#include "scene/resources/2d/navigation_polygon.h" // IWYU pragma: keep. Bind `NavigationPolygon`.
 #include "servers/navigation_2d/navigation_path_query_parameters_2d.h" // IWYU pragma: keep. Bind `NavigationPathQueryParameters2D`.
 #include "servers/navigation_2d/navigation_path_query_result_2d.h" // IWYU pragma: keep. Bind `NavigationPathQueryResult2D`.
+#include "servers/navigation_2d/navigation_polygon.h" // IWYU pragma: keep. Bind `NavigationPolygon`.
 
 NavigationServer2D *NavigationServer2D::singleton = nullptr;
+void (*NavigationServer2D::legacy_scene_method_binder)() = nullptr;
 
 RWLock NavigationServer2D::geometry_parser_rwlock;
 RID_Owner<NavMeshGeometryParser2D> NavigationServer2D::geometry_parser_owner;
 LocalVector<NavMeshGeometryParser2D *> NavigationServer2D::generator_parsers;
 
+void NavigationServer2D::set_legacy_scene_method_binder(void (*p_binder)()) {
+	legacy_scene_method_binder = p_binder;
+}
+
 void NavigationServer2D::_bind_methods() {
+	if (legacy_scene_method_binder) {
+		legacy_scene_method_binder();
+	}
 	ClassDB::bind_method(D_METHOD("get_maps"), &NavigationServer2D::get_maps);
 
 	ClassDB::bind_method(D_METHOD("map_create"), &NavigationServer2D::map_create);
@@ -183,7 +190,6 @@ void NavigationServer2D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("obstacle_set_avoidance_layers", "obstacle", "layers"), &NavigationServer2D::obstacle_set_avoidance_layers);
 	ClassDB::bind_method(D_METHOD("obstacle_get_avoidance_layers", "obstacle"), &NavigationServer2D::obstacle_get_avoidance_layers);
 
-	ClassDB::bind_method(D_METHOD("parse_source_geometry_data", "navigation_polygon", "source_geometry_data", "root_node", "callback"), &NavigationServer2D::parse_source_geometry_data, DEFVAL(Callable()));
 	ClassDB::bind_method(D_METHOD("bake_from_source_geometry_data", "navigation_polygon", "source_geometry_data", "callback"), &NavigationServer2D::bake_from_source_geometry_data, DEFVAL(Callable()));
 	ClassDB::bind_method(D_METHOD("bake_from_source_geometry_data_async", "navigation_polygon", "source_geometry_data", "callback"), &NavigationServer2D::bake_from_source_geometry_data_async, DEFVAL(Callable()));
 	ClassDB::bind_method(D_METHOD("is_baking_navigation_polygon", "navigation_polygon"), &NavigationServer2D::is_baking_navigation_polygon);

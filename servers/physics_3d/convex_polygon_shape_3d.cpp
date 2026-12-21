@@ -1,5 +1,5 @@
 /**************************************************************************/
-/*  concave_polygon_shape_3d.cpp                                          */
+/*  convex_polygon_shape_3d.cpp                                           */
 /**************************************************************************/
 /*                         This file is part of:                          */
 /*                             GODOT ENGINE                               */
@@ -28,58 +28,74 @@
 /* SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                 */
 /**************************************************************************/
 
-#include "concave_polygon_shape_3d.h"
+#include "convex_polygon_shape_3d.h"
 
+#include "core/math/convex_hull.h"
 #include "core/object/class_db.h"
-#include "scene/resources/mesh.h"
 #include "servers/physics_3d/physics_server_3d.h"
+#include "servers/rendering/resources/mesh.h"
 
-Vector<Vector3> ConcavePolygonShape3D::get_debug_mesh_lines() const {
-	HashSet<DrawEdge, DrawEdge> edges;
+Vector<Vector3> ConvexPolygonShape3D::get_debug_mesh_lines() const {
+	Vector<Vector3> poly_points = get_points();
 
-	int index_count = faces.size();
-	ERR_FAIL_COND_V((index_count % 3) != 0, Vector<Vector3>());
-
-	const Vector3 *r = faces.ptr();
-
-	for (int i = 0; i < index_count; i += 3) {
-		for (int j = 0; j < 3; j++) {
-			DrawEdge de(r[i + j], r[i + ((j + 1) % 3)]);
-			edges.insert(de);
+	if (poly_points.size() > 1) { // Need at least 2 points for a line.
+		Vector<Vector3> varr = Variant(poly_points);
+		Geometry3D::MeshData md;
+		Error err = ConvexHullComputer::convex_hull(varr, md);
+		if (err == OK) {
+			Vector<Vector3> lines;
+			lines.resize(md.edges.size() * 2);
+			for (uint32_t i = 0; i < md.edges.size(); i++) {
+				lines.write[i * 2 + 0] = md.vertices[md.edges[i].vertex_a];
+				lines.write[i * 2 + 1] = md.vertices[md.edges[i].vertex_b];
+			}
+			return lines;
 		}
 	}
 
-	Vector<Vector3> points;
-	points.resize(edges.size() * 2);
-	int idx = 0;
-	for (const DrawEdge &E : edges) {
-		points.write[idx + 0] = E.a;
-		points.write[idx + 1] = E.b;
-		idx += 2;
-	}
-
-	return points;
+	return Vector<Vector3>();
 }
 
-Ref<ArrayMesh> ConcavePolygonShape3D::get_debug_arraymesh_faces(const Color &p_modulate) const {
-	Vector<Color> colors;
+Ref<ArrayMesh> ConvexPolygonShape3D::get_debug_arraymesh_faces(const Color &p_modulate) const {
+	const Vector<Vector3> hull_points = get_points();
 
-	for (int i = 0; i < faces.size(); i++) {
-		colors.push_back(p_modulate);
+	Vector<Vector3> verts;
+	Vector<Color> colors;
+	Vector<int> indices;
+
+	if (hull_points.size() >= 3) {
+		Geometry3D::MeshData md;
+		Error err = ConvexHullComputer::convex_hull(hull_points, md);
+		if (err == OK) {
+			verts = Vector<Vector3>(md.vertices);
+			for (int i = 0; i < verts.size(); i++) {
+				colors.push_back(p_modulate);
+			}
+			for (const Geometry3D::MeshData::Face &face : md.faces) {
+				const int first_point = face.indices[0];
+				const int indices_count = face.indices.size();
+				for (int i = 1; i < indices_count - 1; i++) {
+					indices.push_back(first_point);
+					indices.push_back(face.indices[i]);
+					indices.push_back(face.indices[i + 1]);
+				}
+			}
+		}
 	}
 
 	Ref<ArrayMesh> mesh = memnew(ArrayMesh);
 	Array a;
 	a.resize(Mesh::ARRAY_MAX);
-	a[RSE::ARRAY_VERTEX] = faces;
+	a[RSE::ARRAY_VERTEX] = verts;
 	a[RSE::ARRAY_COLOR] = colors;
+	a[RSE::ARRAY_INDEX] = indices;
 	mesh->add_surface_from_arrays(Mesh::PRIMITIVE_TRIANGLES, a);
 
 	return mesh;
 }
 
-real_t ConcavePolygonShape3D::get_enclosing_radius() const {
-	Vector<Vector3> data = get_faces();
+real_t ConvexPolygonShape3D::get_enclosing_radius() const {
+	Vector<Vector3> data = get_points();
 	const Vector3 *read = data.ptr();
 	real_t r = 0.0;
 	for (int i(0); i < data.size(); i++) {
@@ -88,50 +104,28 @@ real_t ConcavePolygonShape3D::get_enclosing_radius() const {
 	return Math::sqrt(r);
 }
 
-void ConcavePolygonShape3D::_update_shape() {
-	Dictionary d;
-	d["faces"] = faces;
-	d["backface_collision"] = backface_collision;
-	PhysicsServer3D::get_singleton()->shape_set_data(get_shape(), d);
-
+void ConvexPolygonShape3D::_update_shape() {
+	PhysicsServer3D::get_singleton()->shape_set_data(get_shape(), points);
 	Shape3D::_update_shape();
 }
 
-void ConcavePolygonShape3D::set_faces(const Vector<Vector3> &p_faces) {
-	faces = p_faces;
+void ConvexPolygonShape3D::set_points(const Vector<Vector3> &p_points) {
+	points = p_points;
 	_update_shape();
 	emit_changed();
 }
 
-Vector<Vector3> ConcavePolygonShape3D::get_faces() const {
-	return faces;
+Vector<Vector3> ConvexPolygonShape3D::get_points() const {
+	return points;
 }
 
-void ConcavePolygonShape3D::set_backface_collision_enabled(bool p_enabled) {
-	backface_collision = p_enabled;
+void ConvexPolygonShape3D::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("set_points", "points"), &ConvexPolygonShape3D::set_points);
+	ClassDB::bind_method(D_METHOD("get_points"), &ConvexPolygonShape3D::get_points);
 
-	if (!faces.is_empty()) {
-		_update_shape();
-		emit_changed();
-	}
+	ADD_PROPERTY(PropertyInfo(Variant::ARRAY, "points"), "set_points", "get_points");
 }
 
-bool ConcavePolygonShape3D::is_backface_collision_enabled() const {
-	return backface_collision;
-}
-
-void ConcavePolygonShape3D::_bind_methods() {
-	ClassDB::bind_method(D_METHOD("set_faces", "faces"), &ConcavePolygonShape3D::set_faces);
-	ClassDB::bind_method(D_METHOD("get_faces"), &ConcavePolygonShape3D::get_faces);
-
-	ClassDB::bind_method(D_METHOD("set_backface_collision_enabled", "enabled"), &ConcavePolygonShape3D::set_backface_collision_enabled);
-	ClassDB::bind_method(D_METHOD("is_backface_collision_enabled"), &ConcavePolygonShape3D::is_backface_collision_enabled);
-
-	ADD_PROPERTY(PropertyInfo(Variant::PACKED_VECTOR3_ARRAY, "data", PROPERTY_HINT_NONE, "", PROPERTY_USAGE_NO_EDITOR | PROPERTY_USAGE_INTERNAL), "set_faces", "get_faces");
-	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "backface_collision"), "set_backface_collision_enabled", "is_backface_collision_enabled");
-}
-
-ConcavePolygonShape3D::ConcavePolygonShape3D() :
-		Shape3D(PhysicsServer3D::get_singleton()->shape_create(PS3DE::SHAPE_CONCAVE_POLYGON)) {
-	//set_planes(Vector3(1,1,1));
+ConvexPolygonShape3D::ConvexPolygonShape3D() :
+		Shape3D(PhysicsServer3D::get_singleton()->shape_create(PS3DE::SHAPE_CONVEX_POLYGON)) {
 }

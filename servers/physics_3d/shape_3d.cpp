@@ -32,10 +32,33 @@
 
 #include "core/config/project_settings.h"
 #include "core/object/class_db.h"
-#include "scene/main/scene_tree.h"
-#include "scene/resources/mesh.h"
+#include "core/os/mutex.h"
 #include "servers/physics_3d/physics_server_3d.h"
 #include "servers/physics_3d/physics_server_3d_manager.h"
+#include "servers/rendering/resources/mesh.h"
+
+static Mutex collision_debug_material_mutex;
+static Ref<StandardMaterial3D> collision_debug_material;
+
+Ref<Material> Shape3D::get_debug_material() {
+	MutexLock lock(collision_debug_material_mutex);
+	if (collision_debug_material.is_null()) {
+		collision_debug_material.instantiate();
+		collision_debug_material->set_shading_mode(StandardMaterial3D::SHADING_MODE_UNSHADED);
+		collision_debug_material->set_transparency(StandardMaterial3D::TRANSPARENCY_ALPHA);
+		collision_debug_material->set_render_priority(StandardMaterial3D::RENDER_PRIORITY_MIN + 1);
+		collision_debug_material->set_cull_mode(StandardMaterial3D::CULL_BACK);
+		collision_debug_material->set_flag(StandardMaterial3D::FLAG_SRGB_VERTEX_COLOR, true);
+		collision_debug_material->set_flag(StandardMaterial3D::FLAG_ALBEDO_FROM_VERTEX_COLOR, true);
+		collision_debug_material->set_flag(StandardMaterial3D::FLAG_DISABLE_FOG, true);
+	}
+	return collision_debug_material;
+}
+
+void Shape3D::clear_debug_material() {
+	MutexLock lock(collision_debug_material_mutex);
+	collision_debug_material.unref();
+}
 
 void Shape3D::add_vertices_to_array(Vector<Vector3> &array, const Transform3D &p_xform) {
 	Vector<Vector3> toadd = get_debug_mesh_lines();
@@ -121,19 +144,15 @@ Ref<ArrayMesh> Shape3D::get_debug_mesh() {
 
 		debug_mesh_cache->add_surface_from_arrays(Mesh::PRIMITIVE_LINES, lines_array);
 
-		SceneTree *scene_tree = SceneTree::get_singleton();
-		if (scene_tree) {
-			debug_mesh_cache->surface_set_material(0, scene_tree->get_debug_collision_material());
-		}
+		const Ref<Material> material = get_debug_material();
+		debug_mesh_cache->surface_set_material(0, material);
 
 		if (debug_fill) {
 			Ref<ArrayMesh> array_mesh = get_debug_arraymesh_faces(debug_color * Color(1.0, 1.0, 1.0, 0.0625));
 			if (array_mesh.is_valid() && array_mesh->get_surface_count() > 0) {
 				Array solid_array = array_mesh->surface_get_arrays(0);
 				debug_mesh_cache->add_surface_from_arrays(Mesh::PRIMITIVE_TRIANGLES, solid_array);
-				if (scene_tree) {
-					debug_mesh_cache->surface_set_material(1, scene_tree->get_debug_collision_material());
-				}
+				debug_mesh_cache->surface_set_material(1, material);
 			}
 		}
 	}

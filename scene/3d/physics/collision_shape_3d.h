@@ -31,7 +31,7 @@
 #pragma once
 
 #include "scene/3d/node_3d.h"
-#include "scene/resources/3d/shape_3d.h"
+#include "servers/physics_3d/shape_3d.h"
 
 class CollisionObject3D;
 class CollisionShape3D : public Node3D {

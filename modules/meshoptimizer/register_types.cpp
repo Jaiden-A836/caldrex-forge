@@ -30,7 +30,7 @@
 
 #include "register_types.h"
 
-#include "scene/resources/surface_tool.h"
+#include "servers/rendering/resources/surface_tool.h"
 
 #include <thirdparty/meshoptimizer/meshoptimizer.h>
 

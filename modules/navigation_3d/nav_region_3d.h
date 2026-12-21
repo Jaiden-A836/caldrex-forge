@@ -36,7 +36,7 @@
 
 #include "core/object/worker_thread_pool.h"
 #include "core/os/rw_lock.h"
-#include "scene/resources/navigation_mesh.h"
+#include "servers/navigation_3d/navigation_mesh.h"
 
 class NavRegion3D : public NavBase3D {
 	RWLock region_rwlock;

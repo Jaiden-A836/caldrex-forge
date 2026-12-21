@@ -33,12 +33,13 @@
 #include "core/math/convex_hull.h"
 #include "core/object/class_db.h"
 #include "core/templates/pair.h"
-#include "scene/resources/surface_tool.h"
 #include "servers/rendering/rendering_server.h"
+#include "servers/rendering/resources/surface_tool.h"
 
 #ifndef PHYSICS_3D_DISABLED
-#include "scene/resources/3d/concave_polygon_shape_3d.h"
-#include "scene/resources/3d/convex_polygon_shape_3d.h"
+#include "servers/physics_3d/concave_polygon_shape_3d.h"
+#include "servers/physics_3d/convex_polygon_shape_3d.h"
+#include "servers/physics_3d/physics_server_3d.h"
 #endif // PHYSICS_3D_DISABLED
 
 void MeshConvexDecompositionSettings::set_max_concavity(real_t p_max_concavity) {
@@ -539,6 +540,7 @@ Vector<Face3> Mesh::get_surface_faces(int p_surface) const {
 
 #ifndef PHYSICS_3D_DISABLED
 Ref<ConvexPolygonShape3D> Mesh::create_convex_shape(bool p_clean, bool p_simplify) const {
+	ERR_FAIL_NULL_V(PhysicsServer3D::get_singleton(), Ref<ConvexPolygonShape3D>());
 	if (p_simplify) {
 		Ref<MeshConvexDecompositionSettings> settings = Ref<MeshConvexDecompositionSettings>();
 		settings.instantiate();
@@ -578,6 +580,7 @@ Ref<ConvexPolygonShape3D> Mesh::create_convex_shape(bool p_clean, bool p_simplif
 }
 
 Ref<ConcavePolygonShape3D> Mesh::create_trimesh_shape() const {
+	ERR_FAIL_NULL_V(PhysicsServer3D::get_singleton(), Ref<ConcavePolygonShape3D>());
 	Vector<Face3> faces = get_faces();
 	if (faces.is_empty()) {
 		return Ref<ConcavePolygonShape3D>();
@@ -929,6 +932,7 @@ void Mesh::clear_cache() const {
 
 #ifndef PHYSICS_3D_DISABLED
 Vector<Ref<Shape3D>> Mesh::convex_decompose(const Ref<MeshConvexDecompositionSettings> &p_settings) const {
+	ERR_FAIL_NULL_V(PhysicsServer3D::get_singleton(), Vector<Ref<Shape3D>>());
 	ERR_FAIL_NULL_V(convex_decomposition_function, Vector<Ref<Shape3D>>());
 
 	Ref<TriangleMesh> tm = generate_triangle_mesh();

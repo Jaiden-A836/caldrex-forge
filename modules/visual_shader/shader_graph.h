@@ -32,7 +32,7 @@
 
 #include "core/string/string_builder.h"
 #include "core/templates/rb_map.h"
-#include "scene/resources/shader.h"
+#include "servers/rendering/resources/shader.h"
 
 class VisualShaderNodeParameter;
 class VisualShaderNode;

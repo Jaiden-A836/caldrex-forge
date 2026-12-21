@@ -41,7 +41,7 @@
 
 #ifndef PHYSICS_3D_DISABLED
 #include "scene/resources/3d/box_shape_3d.h"
-#include "scene/resources/3d/concave_polygon_shape_3d.h"
+#include "servers/physics_3d/concave_polygon_shape_3d.h"
 #endif
 
 ////////////////////////////////////////////////////////////////////////////

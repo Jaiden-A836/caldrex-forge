@@ -33,7 +33,7 @@
 #include "scene/3d/line_base_3d.h"
 #include "scene/resources/curve.h"
 #include "scene/resources/gradient.h"
-#include "scene/resources/mesh.h"
+#include "servers/rendering/resources/mesh.h"
 
 class Trail3D : public LineBase3D {
 	GDCLASS(Trail3D, LineBase3D);

@@ -35,8 +35,8 @@ TEST_FORCE_LINK(test_arraymesh)
 #ifndef _3D_DISABLED
 
 #include "scene/resources/3d/primitive_meshes.h"
-#include "scene/resources/mesh.h"
 #include "servers/rendering/rendering_server.h"
+#include "servers/rendering/resources/mesh.h"
 
 namespace TestArrayMesh {
 

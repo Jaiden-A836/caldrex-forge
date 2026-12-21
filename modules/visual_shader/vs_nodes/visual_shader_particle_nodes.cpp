@@ -33,7 +33,7 @@
 #include "core/object/callable_mp.h"
 #include "core/object/class_db.h"
 #include "servers/rendering/resources/image_texture.h"
-#include "scene/resources/mesh.h"
+#include "servers/rendering/resources/mesh.h"
 
 // VisualShaderNodeParticleEmitter
 

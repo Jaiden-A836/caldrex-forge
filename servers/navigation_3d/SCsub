@@ -6,5 +6,7 @@ Import("env")
 if not env["disable_navigation_3d"]:
     env.add_source_files(env.servers_sources, "*.cpp")
 else:
+    if not env["disable_navigation_2d"]:
+        env.add_source_files(env.servers_sources, "navigation_mesh.cpp")
     if env.debug_features:
         env.add_source_files(env.servers_sources, "navigation_server_3d.cpp")

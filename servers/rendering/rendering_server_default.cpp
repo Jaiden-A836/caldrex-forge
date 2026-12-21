@@ -30,6 +30,11 @@
 
 #include "rendering_server_default.h"
 
+#include "servers/rendering/resources/material.h"
+#ifndef PHYSICS_3D_DISABLED
+#include "servers/physics_3d/shape_3d.h"
+#endif
+
 #include "core/object/callable_mp.h"
 #include "core/os/os.h"
 #include "core/profiling/profiling.h"
@@ -286,9 +291,18 @@ void RenderingServerDefault::init() {
 		server_thread = Thread::MAIN_ID;
 		_init();
 	}
+#ifndef _3D_DISABLED
+	BaseMaterial3D::init_shaders();
+#endif
 }
 
 void RenderingServerDefault::finish() {
+#ifndef PHYSICS_3D_DISABLED
+	Shape3D::clear_debug_material();
+#endif
+#ifndef _3D_DISABLED
+	BaseMaterial3D::finish_shaders();
+#endif
 	if (create_thread) {
 		command_queue.push(this, &RenderingServerDefault::_finish);
 		command_queue.push(this, &RenderingServerDefault::_thread_exit);
@@ -453,6 +467,9 @@ void RenderingServerDefault::sync() {
 
 void RenderingServerDefault::draw(bool p_present, double frame_step) {
 	ERR_FAIL_COND_MSG(!Thread::is_main_thread(), "Manually triggering the draw function from the RenderingServer can only be done on the main thread. Call this function from the main thread or use call_deferred().");
+#ifndef _3D_DISABLED
+	BaseMaterial3D::flush_changes();
+#endif
 	// Needs to be done before changes is reset to 0, to not force the editor to redraw.
 	RS::get_singleton()->emit_signal(SNAME("frame_pre_draw"));
 	changes = 0;

@@ -32,12 +32,12 @@
 
 #include "core/io/resource.h"
 #include "core/variant/typed_array.h"
-#include "scene/resources/mesh.h"
-#include "scene/resources/navigation_mesh.h"
+#include "servers/navigation_3d/navigation_mesh.h"
+#include "servers/rendering/resources/mesh.h"
 
 #ifndef PHYSICS_3D_DISABLED
-#include "scene/resources/3d/concave_polygon_shape_3d.h"
-#include "scene/resources/3d/convex_polygon_shape_3d.h"
+#include "servers/physics_3d/concave_polygon_shape_3d.h"
+#include "servers/physics_3d/convex_polygon_shape_3d.h"
 #endif // PHYSICS_3D_DISABLED
 
 // The following classes are used by importers instead of ArrayMesh and MeshInstance3D

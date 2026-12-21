@@ -33,8 +33,8 @@
 #include "core/config/engine.h"
 #include "core/object/callable_mp.h"
 #include "core/object/class_db.h"
-#include "scene/resources/material.h"
 #include "servers/rendering/rendering_server.h"
+#include "servers/rendering/resources/material.h"
 
 // Points calculation, line construction and shaders are taken
 // and adapted from CozyCubeGames.

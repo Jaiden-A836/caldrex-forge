@@ -31,7 +31,7 @@
 #pragma once
 
 #include "scene/3d/node_3d.h"
-#include "scene/resources/navigation_mesh.h"
+#include "servers/navigation_3d/navigation_mesh.h"
 
 class NavigationRegion3D : public Node3D {
 	GDCLASS(NavigationRegion3D, Node3D);

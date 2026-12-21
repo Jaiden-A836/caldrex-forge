@@ -54,6 +54,7 @@ public:
 	};
 
 private:
+	static void (*native_shader_inspector)(RID);
 	mutable RID shader_rid;
 	mutable String preprocessed_code;
 	mutable Mutex shader_rid_mutex;
@@ -90,6 +91,9 @@ public:
 	void set_code(const String &p_code);
 	String get_code() const;
 
+	// Optional development-tool callback; cleared before the tool shuts down.
+	static void set_native_shader_inspector(void (*p_inspector)(RID));
+	static void inspect_native_shader(RID p_shader);
 	void inspect_native_shader_code();
 
 	void get_shader_uniform_list(List<PropertyInfo> *p_params, bool p_get_groups = false) const;

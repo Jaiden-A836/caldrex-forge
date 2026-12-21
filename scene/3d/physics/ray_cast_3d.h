@@ -31,7 +31,7 @@
 #pragma once
 
 #include "scene/3d/node_3d.h"
-#include "scene/resources/material.h"
+#include "servers/rendering/resources/material.h"
 
 class ArrayMesh;
 class CollisionObject3D;

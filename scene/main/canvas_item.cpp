@@ -44,13 +44,13 @@ STATIC_ASSERT_INCOMPLETE_TYPE(class, RenderingServer);
 #include "scene/resources/atlas_texture.h"
 #include "scene/resources/dpi_texture.h"
 #include "scene/resources/font.h"
-#include "scene/resources/material.h"
-#include "scene/resources/mesh.h"
 #include "scene/resources/multimesh.h"
 #include "scene/resources/style_box.h"
 #include "scene/resources/world_2d.h"
 #include "servers/display/accessibility_server.h"
 #include "servers/rendering/rendering_server.h"
+#include "servers/rendering/resources/material.h"
+#include "servers/rendering/resources/mesh.h"
 
 #define ERR_DRAW_GUARD \
 	ERR_FAIL_COND_MSG(!drawing, "Drawing is only allowed inside this node's `_draw()`, functions connected to its `draw` signal, or when it receives NOTIFICATION_DRAW.")

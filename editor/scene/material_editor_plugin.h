@@ -35,7 +35,7 @@
 #include "editor/plugins/editor_resource_conversion_plugin.h"
 #include "scene/resources/3d/primitive_meshes.h"
 #include "scene/resources/environment.h"
-#include "scene/resources/material.h"
+#include "servers/rendering/resources/material.h"
 
 class Camera3D;
 class ColorRect;

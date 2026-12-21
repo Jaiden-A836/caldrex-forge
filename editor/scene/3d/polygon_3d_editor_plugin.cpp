@@ -46,8 +46,8 @@
 #include "scene/gui/button.h"
 #include "scene/main/scene_tree.h"
 #include "scene/resources/immediate_mesh.h"
-#include "scene/resources/material.h"
-#include "scene/resources/mesh.h"
+#include "servers/rendering/resources/material.h"
+#include "servers/rendering/resources/mesh.h"
 
 void Polygon3DEditor::_notification(int p_what) {
 	switch (p_what) {

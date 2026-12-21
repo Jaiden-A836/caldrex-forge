@@ -32,7 +32,7 @@
 
 #include "editor/settings/editor_settings.h"
 #include "scene/3d/iterate_ik_3d.h"
-#include "scene/resources/surface_tool.h"
+#include "servers/rendering/resources/surface_tool.h"
 
 ChainIK3DGizmoPlugin::SelectionMaterials ChainIK3DGizmoPlugin::selection_materials;
 

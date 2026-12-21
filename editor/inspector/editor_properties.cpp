@@ -65,10 +65,10 @@
 #include "scene/main/scene_tree.h"
 #include "scene/main/window.h"
 #include "scene/resources/font.h"
-#include "scene/resources/mesh.h"
 #include "scene/resources/sky.h"
 #include "servers/audio/audio_server.h"
 #include "servers/display/display_server.h"
+#include "servers/rendering/resources/mesh.h"
 
 #include "modules/modules_enabled.gen.h" // For visual shader.
 
@@ -3505,7 +3505,7 @@ void EditorPropertyResource::_resource_changed(const Ref<Resource> &p_resource) 
 		Node *local_scene = _get_base_node();
 		if (local_scene) {
 			HashMap<Ref<Resource>, Ref<Resource>> remap;
-			p_resource->configure_for_local_scene(local_scene, remap);
+			p_resource->configure_for_local_owner(local_scene, remap);
 		} else {
 			WARN_PRINT("You are attempting to assign a local-to-scene resource outside the scene.");
 		}

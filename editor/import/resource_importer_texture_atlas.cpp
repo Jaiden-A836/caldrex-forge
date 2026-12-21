@@ -37,10 +37,10 @@
 #include "editor/import/atlas_import_failed.xpm"
 #include "editor/import/editor_atlas_packer.h"
 #include "scene/resources/atlas_texture.h"
+#include "scene/resources/mesh_texture.h"
 #include "servers/rendering/resources/bit_map.h"
 #include "servers/rendering/resources/image_texture.h"
-#include "scene/resources/mesh.h"
-#include "scene/resources/mesh_texture.h"
+#include "servers/rendering/resources/mesh.h"
 
 String ResourceImporterTextureAtlas::get_importer_name() const {
 	return "texture_atlas";

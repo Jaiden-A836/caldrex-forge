@@ -37,11 +37,9 @@
 #include "core/object/callable_mp.h"
 #include "core/object/class_db.h"
 #include "core/object/property_info.h"
-#include "core/os/os.h"
 #include "core/version.h"
-#include "scene/main/scene_tree.h"
-#include "servers/rendering/resources/texture.h"
 #include "servers/rendering/rendering_server.h"
+#include "servers/rendering/resources/texture.h"
 
 #include "modules/modules_enabled.gen.h" // For texture_streaming.
 
@@ -124,11 +122,7 @@ void Material::_mark_initialized(const Callable &p_add_to_dirty_list, const Call
 }
 
 void Material::inspect_native_shader_code() {
-	SceneTree *st = Object::cast_to<SceneTree>(OS::get_singleton()->get_main_loop());
-	RID shader = get_shader_rid();
-	if (st && shader.is_valid()) {
-		st->call_group_flags(SceneTree::GROUP_CALL_DEFERRED, "_native_shader_source_visualizer", "_inspect_shader", shader);
-	}
+	Shader::inspect_native_shader(get_shader_rid());
 }
 
 RID Material::get_shader_rid() const {

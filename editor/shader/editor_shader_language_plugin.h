@@ -30,7 +30,7 @@
 
 #pragma once
 
-#include "scene/resources/shader.h"
+#include "servers/rendering/resources/shader.h"
 
 class EditorShaderLanguagePlugin : public RefCounted {
 	GDCLASS(EditorShaderLanguagePlugin, RefCounted);

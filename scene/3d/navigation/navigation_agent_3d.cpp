@@ -35,9 +35,9 @@
 #include "core/object/class_db.h"
 #include "scene/3d/navigation/navigation_link_3d.h"
 #include "scene/main/scene_tree.h"
-#include "scene/resources/mesh.h"
 #include "servers/navigation_3d/navigation_server_3d.h"
 #include "servers/rendering/rendering_server.h"
+#include "servers/rendering/resources/mesh.h"
 
 void NavigationAgent3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_rid"), &NavigationAgent3D::get_rid);

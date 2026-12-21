@@ -42,9 +42,9 @@
 #include "scene/gui/menu_button.h"
 #include "scene/gui/rich_text_label.h"
 #include "scene/gui/split_container.h"
-#include "scene/resources/shader.h"
-#include "servers/rendering/resources/shader_include.h"
 #include "servers/display/display_server.h"
+#include "servers/rendering/resources/shader.h"
+#include "servers/rendering/resources/shader_include.h"
 
 void ScriptEditorBase::_bind_methods() {
 	ADD_SIGNAL(MethodInfo("name_changed"));

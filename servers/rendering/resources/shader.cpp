@@ -34,9 +34,8 @@
 #include "core/config/engine.h"
 #include "core/object/callable_mp.h"
 #include "core/object/class_db.h"
-#include "scene/main/scene_tree.h"
-#include "servers/rendering/resources/texture.h"
 #include "servers/rendering/rendering_server.h"
+#include "servers/rendering/resources/texture.h"
 #include "servers/rendering/shader_language.h"
 #include "servers/rendering/shader_preprocessor.h"
 
@@ -139,12 +138,20 @@ String Shader::get_code() const {
 	return code;
 }
 
-void Shader::inspect_native_shader_code() {
-	SceneTree *st = SceneTree::get_singleton();
-	RID _shader = get_rid();
-	if (st && _shader.is_valid()) {
-		st->call_group_flags(SceneTree::GROUP_CALL_DEFERRED, "_native_shader_source_visualizer", "_inspect_shader", _shader);
+void (*Shader::native_shader_inspector)(RID) = nullptr;
+
+void Shader::set_native_shader_inspector(void (*p_inspector)(RID)) {
+	native_shader_inspector = p_inspector;
+}
+
+void Shader::inspect_native_shader(RID p_shader) {
+	if (native_shader_inspector && p_shader.is_valid()) {
+		native_shader_inspector(p_shader);
 	}
+}
+
+void Shader::inspect_native_shader_code() {
+	inspect_native_shader(get_rid());
 }
 
 void Shader::get_shader_uniform_list(List<PropertyInfo> *p_params, bool p_get_groups) const {

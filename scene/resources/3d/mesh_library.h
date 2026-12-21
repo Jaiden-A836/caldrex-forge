@@ -31,14 +31,14 @@
 #pragma once
 
 #include "core/io/resource.h"
-#include "core/templates/rb_map.h"
 #include "core/object/property_list_helper.h"
-#include "scene/resources/mesh.h"
-#include "scene/resources/navigation_mesh.h"
+#include "core/templates/rb_map.h"
+#include "servers/navigation_3d/navigation_mesh.h"
 #include "servers/rendering/rendering_server_enums.h"
+#include "servers/rendering/resources/mesh.h"
 
 #ifndef PHYSICS_3D_DISABLED
-#include "scene/resources/3d/shape_3d.h"
+#include "servers/physics_3d/shape_3d.h"
 #endif // PHYSICS_3D_DISABLED
 
 class MeshLibrary : public Resource {

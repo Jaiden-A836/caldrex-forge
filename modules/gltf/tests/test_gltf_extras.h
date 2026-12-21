@@ -42,7 +42,7 @@
 #include "scene/main/scene_tree.h"
 #include "scene/main/window.h"
 #include "scene/resources/3d/primitive_meshes.h"
-#include "scene/resources/material.h"
+#include "servers/rendering/resources/material.h"
 #include "tests/test_macros.h"
 
 namespace TestGltf {

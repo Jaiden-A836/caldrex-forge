@@ -213,7 +213,6 @@ private:
 	float debug_paths_width = 1.0f;
 	Ref<ArrayMesh> debug_contact_mesh;
 	Ref<Material> debug_paths_material;
-	Ref<Material> collision_material;
 	int collision_debug_contacts;
 
 	void _flush_scene_change();
@@ -405,7 +404,6 @@ public:
 	float get_debug_paths_width() const;
 
 	Ref<Material> get_debug_paths_material();
-	Ref<Material> get_debug_collision_material();
 	Ref<ArrayMesh> get_debug_contact_mesh();
 
 	int get_collision_debug_contact_count() { return collision_debug_contacts; }

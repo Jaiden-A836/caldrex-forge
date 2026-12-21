@@ -31,8 +31,8 @@
 #pragma once
 
 #include "core/os/rw_lock.h"
-#include "scene/resources/mesh.h"
 #include "servers/navigation_3d/navigation_constants_3d.h"
+#include "servers/rendering/resources/mesh.h"
 
 class NavigationMesh : public Resource {
 	GDCLASS(NavigationMesh, Resource);

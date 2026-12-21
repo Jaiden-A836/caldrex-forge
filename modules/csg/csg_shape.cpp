@@ -35,9 +35,9 @@
 #include "core/object/callable_mp.h"
 #include "core/object/class_db.h"
 #include "scene/main/scene_tree.h"
-#include "scene/resources/3d/navigation_mesh_source_geometry_data_3d.h"
-#include "scene/resources/navigation_mesh.h"
-#include "scene/resources/surface_tool.h"
+#include "servers/navigation_3d/navigation_mesh.h"
+#include "servers/navigation_3d/navigation_mesh_source_geometry_data_3d.h"
+#include "servers/rendering/resources/surface_tool.h"
 
 #ifndef PHYSICS_3D_DISABLED
 #include "servers/physics_3d/physics_server_3d.h"

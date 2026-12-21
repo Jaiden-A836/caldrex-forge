@@ -45,10 +45,10 @@
 #include "scene/gui/view_panner.h"
 #include "scene/main/canvas_layer.h"
 #include "scene/main/scene_tree.h"
-#include "scene/resources/mesh.h"
 #include "scene/theme/theme_db.h"
 #include "servers/display/display_server.h"
 #include "servers/rendering/rendering_server.h"
+#include "servers/rendering/resources/mesh.h"
 
 #ifdef TOOLS_ENABLED
 #include "servers/rendering/resources/texture.h"
@@ -66,8 +66,8 @@
 #include "servers/physics_3d/direct_states/physics_direct_space_state_3d.h"
 #endif // PHYSICS_3D_DISABLED
 #include "scene/3d/visual_instance_3d.h"
-#include "scene/resources/3d/convex_polygon_shape_3d.h"
-#include "scene/resources/surface_tool.h"
+#include "servers/physics_3d/convex_polygon_shape_3d.h"
+#include "servers/rendering/resources/surface_tool.h"
 #endif // _3D_DISABLED
 
 RuntimeNodeSelect *RuntimeNodeSelect::get_singleton() {

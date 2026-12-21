@@ -83,12 +83,12 @@
 #include "scene/main/window.h"
 #include "scene/resources/curve_texture.h"
 #include "scene/resources/environment.h"
-#include "scene/resources/material.h"
 #include "scene/resources/sky.h"
 #include "scene/resources/style_box_flat.h"
 #include "scene/resources/syntax_highlighter.h"
 #include "servers/display/display_server.h"
 #include "servers/rendering/rendering_server.h"
+#include "servers/rendering/resources/material.h"
 #include "servers/rendering/shader_preprocessor.h"
 #include "servers/rendering/shader_types.h"
 

@@ -36,7 +36,7 @@
 #include "core/math/vector3.h"
 #include "core/object/ref_counted.h"
 #include "core/templates/vector.h"
-#include "scene/resources/material.h"
+#include "servers/rendering/resources/material.h"
 
 struct CSGBrush {
 	struct Face {

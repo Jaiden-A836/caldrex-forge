@@ -34,12 +34,12 @@
 #include "core/math/face3.h"
 #include "core/math/triangle_mesh.h"
 #include "core/variant/typed_array.h"
-#include "scene/resources/material.h"
 #include "servers/rendering/rendering_server_enums.h"
 #include "servers/rendering/rendering_server_types.h"
+#include "servers/rendering/resources/material.h"
 
 #ifndef PHYSICS_3D_DISABLED
-#include "scene/resources/3d/shape_3d.h"
+#include "servers/physics_3d/shape_3d.h"
 
 class ConcavePolygonShape3D;
 class ConvexPolygonShape3D;

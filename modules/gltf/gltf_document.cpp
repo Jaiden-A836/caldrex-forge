@@ -57,9 +57,9 @@
 #include "scene/3d/multimesh_instance_3d.h"
 #include "scene/animation/animation_player.h"
 #include "scene/resources/3d/skin.h"
-#include "servers/rendering/resources/image_texture.h"
 #include "scene/resources/portable_compressed_texture.h"
-#include "scene/resources/surface_tool.h"
+#include "servers/rendering/resources/image_texture.h"
+#include "servers/rendering/resources/surface_tool.h"
 
 #ifdef TOOLS_ENABLED
 #include "editor/file_system/editor_file_system.h"

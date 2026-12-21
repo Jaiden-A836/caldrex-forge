@@ -1,5 +1,5 @@
 /**************************************************************************/
-/*  shape_3d.h                                                            */
+/*  concave_polygon_shape_3d.h                                            */
 /**************************************************************************/
 /*                         This file is part of:                          */
 /*                             GODOT ENGINE                               */
@@ -30,64 +30,51 @@
 
 #pragma once
 
-#include "core/io/resource.h"
+#include "servers/physics_3d/shape_3d.h"
 
 class ArrayMesh;
-class Material;
 
-class Shape3D : public Resource {
-	GDCLASS(Shape3D, Resource);
-	OBJ_SAVE_TYPE(Shape3D);
-	RES_BASE_EXTENSION("shape");
-	RID shape;
-	real_t custom_bias = 0.0;
-	real_t margin = 0.04;
+class ConcavePolygonShape3D : public Shape3D {
+	GDCLASS(ConcavePolygonShape3D, Shape3D);
 
-	Ref<ArrayMesh> debug_mesh_cache;
+	Vector<Vector3> faces;
+	bool backface_collision = false;
 
-	// Not wrapped in `#ifdef DEBUG_ENABLED` as it is used for rendering.
-	Color debug_color = Color(0.0, 0.0, 0.0, 0.0);
-	bool debug_fill = true;
-#ifdef DEBUG_ENABLED
-	bool debug_properties_edited = false;
-#endif // DEBUG_ENABLED
+	struct DrawEdge {
+		Vector3 a;
+		Vector3 b;
+		static uint32_t hash(const DrawEdge &p_edge) {
+			uint32_t h = hash_murmur3_one_32(HashMapHasherDefault::hash(p_edge.a));
+			return hash_murmur3_one_32(HashMapHasherDefault::hash(p_edge.b), h);
+		}
+		bool operator==(const DrawEdge &p_edge) const {
+			return (a == p_edge.a && b == p_edge.b);
+		}
+
+		DrawEdge(const Vector3 &p_a = Vector3(), const Vector3 &p_b = Vector3()) {
+			a = p_a;
+			b = p_b;
+			if (a < b) {
+				SWAP(a, b);
+			}
+		}
+	};
 
 protected:
 	static void _bind_methods();
-	void _validate_property(PropertyInfo &p_property) const;
 
-	_FORCE_INLINE_ RID get_shape() const { return shape; }
-	Shape3D(RID p_shape);
-
-	virtual void _update_shape();
+	virtual void _update_shape() override;
 
 public:
-	virtual RID get_rid() const override { return shape; }
+	void set_faces(const Vector<Vector3> &p_faces);
+	Vector<Vector3> get_faces() const;
 
-	Ref<ArrayMesh> get_debug_mesh();
-	virtual Vector<Vector3> get_debug_mesh_lines() const = 0; // { return Vector<Vector3>(); }
-	virtual Ref<ArrayMesh> get_debug_arraymesh_faces(const Color &p_modulate) const = 0;
-	/// Returns the radius of a sphere that fully enclose this shape
-	virtual real_t get_enclosing_radius() const = 0;
+	void set_backface_collision_enabled(bool p_enabled);
+	bool is_backface_collision_enabled() const;
 
-	void add_vertices_to_array(Vector<Vector3> &array, const Transform3D &p_xform);
+	virtual Vector<Vector3> get_debug_mesh_lines() const override;
+	virtual Ref<ArrayMesh> get_debug_arraymesh_faces(const Color &p_modulate) const override;
+	virtual real_t get_enclosing_radius() const override;
 
-	void set_custom_solver_bias(real_t p_bias);
-	real_t get_custom_solver_bias() const;
-
-	real_t get_margin() const;
-	void set_margin(real_t p_margin);
-
-	void set_debug_color(const Color &p_color);
-	Color get_debug_color() const;
-
-	void set_debug_fill(bool p_fill);
-	bool get_debug_fill() const;
-
-#ifdef DEBUG_ENABLED
-	_FORCE_INLINE_ bool are_debug_properties_edited() const { return debug_properties_edited; }
-#endif // DEBUG_ENABLED
-
-	Shape3D();
-	~Shape3D();
+	ConcavePolygonShape3D();
 };

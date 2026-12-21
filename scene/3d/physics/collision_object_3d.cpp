@@ -34,10 +34,10 @@
 #include "core/object/callable_mp.h"
 #include "core/object/class_db.h"
 #include "scene/main/scene_tree.h"
-#include "scene/resources/3d/shape_3d.h"
-#include "scene/resources/mesh.h"
 #include "servers/physics_3d/physics_server_3d.h"
+#include "servers/physics_3d/shape_3d.h"
 #include "servers/rendering/rendering_server.h"
+#include "servers/rendering/resources/mesh.h"
 
 void CollisionObject3D::_notification(int p_what) {
 	switch (p_what) {

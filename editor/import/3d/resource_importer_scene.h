@@ -40,7 +40,7 @@
 #include "scene/resources/3d/importer_mesh.h"
 #include "scene/resources/3d/sphere_shape_3d.h"
 #include "scene/resources/animation.h"
-#include "scene/resources/mesh.h"
+#include "servers/rendering/resources/mesh.h"
 
 class AnimationPlayer;
 class ImporterMesh;

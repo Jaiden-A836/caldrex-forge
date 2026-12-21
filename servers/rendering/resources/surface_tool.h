@@ -32,8 +32,8 @@
 
 #include "core/math/vector4.h"
 #include "core/templates/local_vector.h"
-#include "scene/resources/mesh.h"
 #include "servers/rendering/rendering_server_enums.h"
+#include "servers/rendering/resources/mesh.h"
 
 class SurfaceTool : public RefCounted {
 	GDCLASS(SurfaceTool, RefCounted);

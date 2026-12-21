@@ -16,7 +16,6 @@ if not env["disable_physics_2d"]:
     env.add_source_files(env.scene_sources, "shape_2d.cpp")
     env.add_source_files(env.scene_sources, "world_boundary_shape_2d.cpp")
 if not env["disable_navigation_2d"]:
-    env.add_source_files(env.scene_sources, "navigation_polygon.cpp")
     env.add_source_files(env.scene_sources, "polygon_path_finder.cpp")
 
 SConscript("skeleton/SCsub")

@@ -31,7 +31,7 @@
 #pragma once
 
 #include "core/os/rw_lock.h"
-#include "scene/resources/mesh.h"
+#include "servers/rendering/resources/mesh.h"
 
 class NavigationMeshSourceGeometryData3D : public Resource {
 	GDCLASS(NavigationMeshSourceGeometryData3D, Resource);

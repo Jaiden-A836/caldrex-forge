@@ -37,7 +37,7 @@
 
 #ifndef _3D_DISABLED
 #include "scene/debugger/view_3d_controller.h"
-#include "scene/resources/mesh.h"
+#include "servers/rendering/resources/mesh.h"
 #endif // _3D_DISABLED
 
 class PopupMenu;

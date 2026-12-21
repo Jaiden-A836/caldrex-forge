@@ -30,7 +30,7 @@
 
 #include "register_types.h"
 
-#include "scene/resources/mesh.h"
+#include "servers/rendering/resources/mesh.h"
 
 #include <thirdparty/vhacd/public/VHACD.h>
 

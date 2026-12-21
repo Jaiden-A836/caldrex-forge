@@ -36,7 +36,7 @@
 #include "scene/3d/visual_instance_3d.h"
 
 #ifndef PHYSICS_3D_DISABLED
-#include "scene/resources/3d/concave_polygon_shape_3d.h"
+#include "servers/physics_3d/concave_polygon_shape_3d.h"
 #endif // PHYSICS_3D_DISABLED
 
 class Mesh;

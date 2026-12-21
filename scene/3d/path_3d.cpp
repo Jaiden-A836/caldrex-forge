@@ -34,8 +34,8 @@
 #include "core/object/callable_mp.h"
 #include "core/object/class_db.h"
 #include "scene/main/scene_tree.h"
-#include "scene/resources/mesh.h"
 #include "servers/rendering/rendering_server.h"
+#include "servers/rendering/resources/mesh.h"
 
 Path3D::Path3D() {
 	SceneTree *st = SceneTree::get_singleton();

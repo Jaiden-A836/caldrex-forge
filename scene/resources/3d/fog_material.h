@@ -30,7 +30,7 @@
 
 #pragma once
 
-#include "scene/resources/material.h"
+#include "servers/rendering/resources/material.h"
 #include "servers/rendering/resources/texture.h"
 
 class FogMaterial : public Material {

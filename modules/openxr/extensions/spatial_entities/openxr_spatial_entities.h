@@ -32,7 +32,7 @@
 
 #include "../../openxr_structure.h"
 
-#include "scene/resources/mesh.h"
+#include "servers/rendering/resources/mesh.h"
 #include "servers/xr/xr_positional_tracker.h"
 
 #include <openxr/openxr.h>

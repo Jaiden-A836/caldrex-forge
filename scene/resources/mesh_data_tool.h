@@ -30,7 +30,7 @@
 
 #pragma once
 
-#include "scene/resources/mesh.h"
+#include "servers/rendering/resources/mesh.h"
 
 class MeshDataTool : public RefCounted {
 	GDCLASS(MeshDataTool, RefCounted);

@@ -40,7 +40,7 @@
 #include "editor/settings/editor_settings.h"
 #include "editor/shader/editor_shader_language_plugin.h"
 #include "editor/shader/text_shader_language_plugin.h"
-#include "scene/resources/shader.h"
+#include "servers/rendering/resources/shader.h"
 
 void ShaderEditorPlugin::shortcut_input(const Ref<InputEvent> &p_event) {
 	if (p_event.is_null() || !p_event->is_pressed() || p_event->is_echo()) {

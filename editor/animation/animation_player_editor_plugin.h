@@ -38,7 +38,7 @@
 #include "scene/gui/dialogs.h"
 #include "scene/gui/spin_box.h"
 #include "scene/gui/tree.h"
-#include "scene/resources/material.h"
+#include "servers/rendering/resources/material.h"
 
 class AnimationPlayerEditorPlugin;
 class ImageTexture;

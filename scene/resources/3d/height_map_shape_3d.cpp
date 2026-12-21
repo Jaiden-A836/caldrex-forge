@@ -32,8 +32,8 @@
 
 #include "core/io/image.h"
 #include "core/object/class_db.h"
-#include "scene/resources/mesh.h"
 #include "servers/physics_3d/physics_server_3d.h"
+#include "servers/rendering/resources/mesh.h"
 
 #include <cfloat> // FLT_MAX
 

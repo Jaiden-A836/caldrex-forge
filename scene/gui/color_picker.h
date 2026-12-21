@@ -33,7 +33,7 @@
 #include "scene/gui/box_container.h"
 #include "scene/gui/button.h"
 #include "scene/gui/popup.h"
-#include "scene/resources/shader.h"
+#include "servers/rendering/resources/shader.h"
 
 class AspectRatioContainer;
 class ColorMode;

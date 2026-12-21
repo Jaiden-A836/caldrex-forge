@@ -41,9 +41,9 @@
 #include "core/templates/a_hash_map.h"
 #include "scene/gui/control.h"
 #include "scene/main/scene_tree.h"
-#include "scene/resources/material.h"
 #include "scene/resources/world_2d.h"
 #include "servers/rendering/rendering_server.h"
+#include "servers/rendering/resources/material.h"
 
 #ifndef PHYSICS_2D_DISABLED
 #include "servers/physics_2d/physics_server_2d.h"

@@ -33,7 +33,7 @@
 #include "core/io/resource.h"
 
 #ifdef TOOLS_ENABLED
-#include "scene/resources/surface_tool.h"
+#include "servers/rendering/resources/surface_tool.h"
 #endif // TOOLS_ENABLED
 
 class JointLimitation3D : public Resource {

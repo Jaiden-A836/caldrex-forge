@@ -37,20 +37,20 @@
 #include "core/templates/rb_set.h"
 #include "scene/2d/light_occluder_2d.h"
 #include "scene/main/canvas_item.h"
-#include "servers/rendering/resources/image_texture.h"
 #include "scene/resources/packed_scene.h"
 #include "scene/resources/physics_material.h"
+#include "servers/rendering/resources/image_texture.h"
 
 #ifndef PHYSICS_2D_DISABLED
 #include "scene/resources/2d/convex_polygon_shape_2d.h"
 #endif // PHYSICS_2D_DISABLED
 
 #ifndef NAVIGATION_2D_DISABLED
-#include "scene/resources/2d/navigation_polygon.h"
+#include "servers/navigation_2d/navigation_polygon.h"
 #endif // NAVIGATION_2D_DISABLED
 
 #ifndef DISABLE_DEPRECATED
-#include "scene/resources/shader.h"
+#include "servers/rendering/resources/shader.h"
 #endif
 
 class ArrayMesh;

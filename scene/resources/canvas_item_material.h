@@ -30,7 +30,7 @@
 
 #pragma once
 
-#include "scene/resources/material.h"
+#include "servers/rendering/resources/material.h"
 
 class CanvasItemMaterial : public Material {
 	GDCLASS(CanvasItemMaterial, Material);

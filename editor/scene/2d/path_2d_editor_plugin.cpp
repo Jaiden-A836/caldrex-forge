@@ -39,8 +39,8 @@
 #include "editor/settings/editor_settings.h"
 #include "scene/gui/dialogs.h"
 #include "scene/gui/menu_button.h"
-#include "scene/resources/mesh.h"
 #include "servers/rendering/rendering_server.h"
+#include "servers/rendering/resources/mesh.h"
 
 void Path2DEditor::_notification(int p_what) {
 	switch (p_what) {

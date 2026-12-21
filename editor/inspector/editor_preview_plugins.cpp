@@ -39,15 +39,15 @@
 #include "editor/settings/editor_settings.h"
 #include "editor/themes/editor_scale.h"
 #include "scene/resources/atlas_texture.h"
-#include "servers/audio/resources/audio_stream.h"
-#include "servers/rendering/resources/bit_map.h"
 #include "scene/resources/font.h"
 #include "scene/resources/gradient_texture.h"
-#include "servers/rendering/resources/image_texture.h"
-#include "scene/resources/material.h"
-#include "scene/resources/mesh.h"
 #include "servers/audio/audio_server.h"
+#include "servers/audio/resources/audio_stream.h"
 #include "servers/rendering/rendering_server.h"
+#include "servers/rendering/resources/bit_map.h"
+#include "servers/rendering/resources/image_texture.h"
+#include "servers/rendering/resources/material.h"
+#include "servers/rendering/resources/mesh.h"
 
 void post_process_preview(Ref<Image> p_image) {
 	if (p_image->get_format() != Image::FORMAT_RGBA8) {

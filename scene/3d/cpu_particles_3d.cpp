@@ -40,9 +40,9 @@
 #include "scene/main/viewport.h"
 #include "scene/resources/curve_texture.h"
 #include "scene/resources/gradient_texture.h"
-#include "scene/resources/mesh.h"
 #include "scene/resources/particle_process_material.h"
 #include "servers/rendering/rendering_server.h"
+#include "servers/rendering/resources/mesh.h"
 
 AABB CPUParticles3D::get_aabb() const {
 	return AABB();

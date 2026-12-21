@@ -33,8 +33,8 @@
 #include "editor/inspector/editor_inspector.h"
 #include "editor/plugins/editor_plugin.h"
 #include "scene/gui/spin_box.h"
-#include "scene/resources/material.h"
-#include "scene/resources/shader.h"
+#include "servers/rendering/resources/material.h"
+#include "servers/rendering/resources/shader.h"
 #include "servers/rendering/resources/texture.h"
 
 class Button;

@@ -32,7 +32,7 @@
 
 #include "core/templates/rid.h"
 #include "scene/3d/visual_instance_3d.h"
-#include "scene/resources/material.h"
+#include "servers/rendering/resources/material.h"
 
 class FogVolume : public VisualInstance3D {
 	GDCLASS(FogVolume, VisualInstance3D);

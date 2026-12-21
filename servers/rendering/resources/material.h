@@ -32,8 +32,8 @@
 
 #include "core/io/resource.h"
 #include "core/templates/self_list.h"
-#include "scene/resources/shader.h"
 #include "servers/rendering/rendering_server_enums.h"
+#include "servers/rendering/resources/shader.h"
 
 class Material : public Resource {
 	GDCLASS(Material, Resource);

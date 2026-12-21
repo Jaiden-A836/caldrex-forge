@@ -33,8 +33,8 @@
 #include "core/input/input.h"
 #include "core/object/callable_mp.h"
 #include "scene/gui/margin_container.h"
-#include "scene/resources/material.h"
 #include "servers/rendering/rendering_server.h"
+#include "servers/rendering/resources/material.h"
 
 #include <thirdparty/misc/ok_color_shader.h>
 

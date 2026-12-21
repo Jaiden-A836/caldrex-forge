@@ -35,8 +35,8 @@
 #include "core/string/string_builder.h"
 #include "core/templates/rb_map.h"
 #include "core/variant/typed_array.h"
-#include "scene/resources/shader.h"
 #include "servers/rendering/rendering_server_enums.h"
+#include "servers/rendering/resources/shader.h"
 
 class Control;
 class VisualShaderNodeParameter;

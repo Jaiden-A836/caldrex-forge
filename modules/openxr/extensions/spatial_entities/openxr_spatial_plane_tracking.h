@@ -36,7 +36,7 @@
 #include "openxr_spatial_entity_extension.h"
 
 #ifndef PHYSICS_3D_DISABLED
-#include "scene/resources/3d/shape_3d.h"
+#include "servers/physics_3d/shape_3d.h"
 #endif
 
 // Plane tracking capability configuration
