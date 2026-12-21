@@ -40,7 +40,9 @@ static void add_destructor() {
 void Variant::_register_variant_destructors() {
 	add_destructor<VariantDestruct<String>>();
 	add_destructor<VariantDestruct<StringName>>();
+#ifndef FORGE_NATIVE_ONLY
 	add_destructor<VariantDestruct<NodePath>>();
+#endif
 	add_destructor<VariantDestruct<Callable>>();
 	add_destructor<VariantDestruct<Signal>>();
 	add_destructor<VariantDestruct<Dictionary>>();

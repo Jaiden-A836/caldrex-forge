@@ -51,7 +51,9 @@
 #include "core/math/vector4.h"
 #include "core/math/vector4i.h"
 #include "core/object/object_id.h"
+#ifndef FORGE_NATIVE_ONLY
 #include "core/string/node_path.h"
+#endif
 #include "core/string/ustring.h"
 #include "core/templates/bit_field.h"
 #include "core/templates/hashfuncs.h"
@@ -123,7 +125,7 @@ public:
 		// misc types
 		COLOR,
 		STRING_NAME,
-		NODE_PATH,
+		NODE_PATH, // Reserved for legacy serialized values in native builds.
 		RID,
 		OBJECT,
 		CALLABLE,
@@ -453,7 +455,9 @@ public:
 	operator Projection() const;
 
 	operator Color() const;
+#ifndef FORGE_NATIVE_ONLY
 	operator NodePath() const;
+#endif
 	operator ::RID() const;
 
 	operator Object *() const;
@@ -527,7 +531,9 @@ public:
 	Variant(const Transform3D &p_transform);
 	Variant(const Projection &p_projection);
 	Variant(const Color &p_color);
+#ifndef FORGE_NATIVE_ONLY
 	Variant(const NodePath &p_node_path);
+#endif
 	Variant(const ::RID &p_rid);
 	Variant(const Object *p_object);
 	Variant(const Callable &p_callable);

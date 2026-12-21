@@ -48,10 +48,16 @@ class VariantInternal {
 public:
 	// Set type.
 	_FORCE_INLINE_ static void set_type(Variant &r_variant, Variant::Type p_type) {
+#ifdef FORGE_NATIVE_ONLY
+		ERR_FAIL_COND(p_type == Variant::NODE_PATH);
+#endif
 		r_variant.type = p_type;
 	}
 
 	_FORCE_INLINE_ static void initialize(Variant *r_variant, Variant::Type p_type) {
+#ifdef FORGE_NATIVE_ONLY
+		ERR_FAIL_COND(p_type == Variant::NODE_PATH);
+#endif
 		r_variant->clear();
 		r_variant->type = p_type;
 
@@ -83,9 +89,11 @@ public:
 			case Variant::STRING_NAME:
 				init_string_name(r_variant);
 				break;
+#ifndef FORGE_NATIVE_ONLY
 			case Variant::NODE_PATH:
 				init_node_path(r_variant);
 				break;
+#endif
 			case Variant::CALLABLE:
 				init_callable(r_variant);
 				break;
@@ -183,8 +191,10 @@ public:
 	_FORCE_INLINE_ static const Color *get_color(const Variant *p_variant) { return reinterpret_cast<const Color *>(p_variant->_data._mem); }
 	_FORCE_INLINE_ static StringName *get_string_name(Variant *p_variant) { return reinterpret_cast<StringName *>(p_variant->_data._mem); }
 	_FORCE_INLINE_ static const StringName *get_string_name(const Variant *p_variant) { return reinterpret_cast<const StringName *>(p_variant->_data._mem); }
+#ifndef FORGE_NATIVE_ONLY
 	_FORCE_INLINE_ static NodePath *get_node_path(Variant *p_variant) { return reinterpret_cast<NodePath *>(p_variant->_data._mem); }
 	_FORCE_INLINE_ static const NodePath *get_node_path(const Variant *p_variant) { return reinterpret_cast<const NodePath *>(p_variant->_data._mem); }
+#endif
 	_FORCE_INLINE_ static ::RID *get_rid(Variant *p_variant) { return reinterpret_cast<::RID *>(p_variant->_data._mem); }
 	_FORCE_INLINE_ static const ::RID *get_rid(const Variant *p_variant) { return reinterpret_cast<const ::RID *>(p_variant->_data._mem); }
 	_FORCE_INLINE_ static Callable *get_callable(Variant *p_variant) { return reinterpret_cast<Callable *>(p_variant->_data._mem); }
@@ -273,10 +283,12 @@ public:
 		memnew_placement(r_variant->_data._mem, StringName);
 		r_variant->type = Variant::STRING_NAME;
 	}
+#ifndef FORGE_NATIVE_ONLY
 	_FORCE_INLINE_ static void init_node_path(Variant *r_variant) {
 		memnew_placement(r_variant->_data._mem, NodePath);
 		r_variant->type = Variant::NODE_PATH;
 	}
+#endif
 	_FORCE_INLINE_ static void init_callable(Variant *r_variant) {
 		memnew_placement(r_variant->_data._mem, Callable);
 		r_variant->type = Variant::CALLABLE;
@@ -427,7 +439,11 @@ public:
 			case Variant::STRING_NAME:
 				return get_string_name(p_variant);
 			case Variant::NODE_PATH:
+#ifndef FORGE_NATIVE_ONLY
 				return get_node_path(p_variant);
+#else
+				ERR_FAIL_V(nullptr);
+#endif
 			case Variant::RID:
 				return get_rid(p_variant);
 			case Variant::CALLABLE:
@@ -513,7 +529,11 @@ public:
 			case Variant::STRING_NAME:
 				return get_string_name(p_variant);
 			case Variant::NODE_PATH:
+#ifndef FORGE_NATIVE_ONLY
 				return get_node_path(p_variant);
+#else
+				ERR_FAIL_V(nullptr);
+#endif
 			case Variant::RID:
 				return get_rid(p_variant);
 			case Variant::CALLABLE:
@@ -760,8 +780,10 @@ struct VariantInternalAccessor<Color> : _VariantInternalAccessorLocal<Color> {};
 template <>
 struct VariantInternalAccessor<StringName> : _VariantInternalAccessorLocal<StringName> {};
 
+#ifndef FORGE_NATIVE_ONLY
 template <>
 struct VariantInternalAccessor<NodePath> : _VariantInternalAccessorLocal<NodePath> {};
+#endif
 
 template <>
 struct VariantInternalAccessor<::RID> : _VariantInternalAccessorLocal<::RID> {};

@@ -2414,6 +2414,7 @@ static void _register_variant_builtin_methods_misc() {
 
 	/* NodePath */
 
+#ifndef FORGE_NATIVE_ONLY
 	bind_method(NodePath, is_absolute, sarray(), varray());
 	bind_method(NodePath, get_name_count, sarray(), varray());
 	bind_method(NodePath, get_name, sarray("idx"), varray());
@@ -2425,6 +2426,7 @@ static void _register_variant_builtin_methods_misc() {
 	bind_method(NodePath, slice, sarray("begin", "end"), varray(INT_MAX));
 	bind_method(NodePath, get_as_property_path, sarray(), varray());
 	bind_method(NodePath, is_empty, sarray(), varray());
+#endif
 
 	/* Callable */
 

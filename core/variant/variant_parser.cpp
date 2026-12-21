@@ -865,6 +865,7 @@ Error VariantParser::parse_value(Token &r_token, Variant &r_value, Stream *p_str
 			}
 
 			r_value = Color(args[0], args[1], args[2], args[3]);
+#ifndef FORGE_NATIVE_ONLY
 		} else if (id == "NodePath") {
 			get_token(p_stream, r_token, r_line, r_err_str);
 			if (r_token.type != TK_PARENTHESIS_OPEN) {
@@ -885,6 +886,7 @@ Error VariantParser::parse_value(Token &r_token, Variant &r_value, Stream *p_str
 				r_err_str = "Expected ')'";
 				return ERR_PARSE_ERROR;
 			}
+#endif
 		} else if (id == "RID") {
 			get_token(p_stream, r_token, r_line, r_err_str);
 			if (r_token.type != TK_PARENTHESIS_OPEN) {
@@ -1131,6 +1133,11 @@ Error VariantParser::parse_value(Token &r_token, Variant &r_value, Stream *p_str
 			static HashMap<StringName, Variant::Type> builtin_types;
 			if (builtin_types.is_empty()) {
 				for (int i = 1; i < Variant::VARIANT_MAX; i++) {
+#ifdef FORGE_NATIVE_ONLY
+					if (i == Variant::NODE_PATH) {
+						continue;
+					}
+#endif
 					builtin_types[Variant::get_type_name((Variant::Type)i)] = (Variant::Type)i;
 				}
 			}
@@ -1271,6 +1278,11 @@ Error VariantParser::parse_value(Token &r_token, Variant &r_value, Stream *p_str
 			static HashMap<String, Variant::Type> builtin_types;
 			if (builtin_types.is_empty()) {
 				for (int i = 1; i < Variant::VARIANT_MAX; i++) {
+#ifdef FORGE_NATIVE_ONLY
+					if (i == Variant::NODE_PATH) {
+						continue;
+					}
+#endif
 					builtin_types[Variant::get_type_name((Variant::Type)i)] = (Variant::Type)i;
 				}
 			}

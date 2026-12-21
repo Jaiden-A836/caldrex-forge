@@ -912,6 +912,9 @@ void Array::set_typed(const ContainerType &p_element_type) {
 }
 
 void Array::set_typed(uint32_t p_type, const StringName &p_class_name, const Variant &p_script) {
+#ifdef FORGE_NATIVE_ONLY
+	ERR_FAIL_COND(p_type == Variant::NODE_PATH);
+#endif
 	ERR_FAIL_COND_MSG(_p->read_only, "Array is in read-only state.");
 	ERR_FAIL_COND_MSG(_p->array.size() > 0, "Type can only be set when array is empty.");
 	ERR_FAIL_COND_MSG(_p->refcount.get() > 1, "Type can only be set when array has no more than one user.");

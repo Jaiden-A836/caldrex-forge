@@ -79,7 +79,9 @@ void Variant::_register_variant_constructors() {
 	add_constructor<VariantConstructNoArgs<String>>(sarray());
 	add_constructor<VariantConstructor<String, String>>(sarray("from"));
 	add_constructor<VariantConstructor<String, StringName>>(sarray("from"));
+#ifndef FORGE_NATIVE_ONLY
 	add_constructor<VariantConstructor<String, NodePath>>(sarray("from"));
+#endif
 
 	add_constructor<VariantConstructNoArgs<Vector2>>(sarray());
 	add_constructor<VariantConstructor<Vector2, Vector2>>(sarray("from"));
@@ -177,9 +179,11 @@ void Variant::_register_variant_constructors() {
 	add_constructor<VariantConstructor<StringName, StringName>>(sarray("from"));
 	add_constructor<VariantConstructor<StringName, String>>(sarray("from"));
 
+#ifndef FORGE_NATIVE_ONLY
 	add_constructor<VariantConstructNoArgs<NodePath>>(sarray());
 	add_constructor<VariantConstructor<NodePath, NodePath>>(sarray("from"));
 	add_constructor<VariantConstructor<NodePath, String>>(sarray("from"));
+#endif
 
 	add_constructor<VariantConstructNoArgs<::RID>>(sarray());
 	add_constructor<VariantConstructor<::RID, ::RID>>(sarray("from"));

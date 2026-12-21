@@ -45,12 +45,18 @@ static GDType *variant_gdtypes[Variant::VARIANT_MAX] = {};
 GDType &Variant::_get_gdtype_for_type(Variant::Type p_type) {
 	ERR_FAIL_INDEX_V_MSG(p_type, VARIANT_MAX, *variant_gdtypes[Variant::NIL], "Invalid Variant type");
 
+	ERR_FAIL_NULL_V(variant_gdtypes[p_type], *variant_gdtypes[Variant::NIL]);
 	return *variant_gdtypes[p_type];
 }
 
 void Variant::_register_variant_gdtypes() {
 	for (int i = 0; i < Variant::VARIANT_MAX; i++) {
 		Variant::Type type = static_cast<Variant::Type>(i);
+#ifdef FORGE_NATIVE_ONLY
+		if (type == NODE_PATH) {
+			continue;
+		}
+#endif
 		variant_gdtypes[i] = memnew(GDType(nullptr, Variant::get_type_name(type)));
 		variant_gdtypes[i]->initialize();
 	}
@@ -151,9 +157,11 @@ String Variant::get_type_name(Variant::Type p_type) {
 		case STRING_NAME: {
 			return "StringName";
 		}
+#ifndef FORGE_NATIVE_ONLY
 		case NODE_PATH: {
 			return "NodePath";
 		}
+#endif
 		case DICTIONARY: {
 			return "Dictionary";
 		}
@@ -202,6 +210,11 @@ String Variant::get_type_name(Variant::Type p_type) {
 static HashMap<String, Variant::Type> _init_type_name_map() {
 	HashMap<String, Variant::Type> type_names;
 	for (int i = 0; i < Variant::VARIANT_MAX; i++) {
+#ifdef FORGE_NATIVE_ONLY
+		if (i == Variant::NODE_PATH) {
+			continue;
+		}
+#endif
 		type_names[Variant::get_type_name((Variant::Type)i)] = (Variant::Type)i;
 	}
 	return type_names;
@@ -215,6 +228,11 @@ Variant::Type Variant::get_type_by_name(const String &p_type_name) {
 }
 
 bool Variant::can_convert(Variant::Type p_type_from, Variant::Type p_type_to) {
+#ifdef FORGE_NATIVE_ONLY
+	if (p_type_from == NODE_PATH || p_type_to == NODE_PATH) {
+		return false;
+	}
+#endif
 	if (p_type_from == p_type_to) {
 		return true;
 	}
@@ -425,6 +443,7 @@ bool Variant::can_convert(Variant::Type p_type_from, Variant::Type p_type_to) {
 
 			valid_types = valid;
 		} break;
+#ifndef FORGE_NATIVE_ONLY
 		case NODE_PATH: {
 			static const Type valid[] = {
 				STRING,
@@ -433,6 +452,7 @@ bool Variant::can_convert(Variant::Type p_type_from, Variant::Type p_type_to) {
 
 			valid_types = valid;
 		} break;
+#endif
 		case ARRAY: {
 			static const Type valid[] = {
 				PACKED_BYTE_ARRAY,
@@ -558,6 +578,11 @@ bool Variant::can_convert(Variant::Type p_type_from, Variant::Type p_type_to) {
 }
 
 bool Variant::can_convert_strict(Variant::Type p_type_from, Variant::Type p_type_to) {
+#ifdef FORGE_NATIVE_ONLY
+	if (p_type_from == NODE_PATH || p_type_to == NODE_PATH) {
+		return false;
+	}
+#endif
 	if (p_type_from == p_type_to) {
 		return true;
 	}
@@ -606,7 +631,9 @@ bool Variant::can_convert_strict(Variant::Type p_type_from, Variant::Type p_type
 		} break;
 		case STRING: {
 			static const Type valid[] = {
+#ifndef FORGE_NATIVE_ONLY
 				NODE_PATH,
+#endif
 				STRING_NAME,
 				NIL
 			};
@@ -768,6 +795,7 @@ bool Variant::can_convert_strict(Variant::Type p_type_from, Variant::Type p_type
 
 			valid_types = valid;
 		} break;
+#ifndef FORGE_NATIVE_ONLY
 		case NODE_PATH: {
 			static const Type valid[] = {
 				STRING,
@@ -776,6 +804,7 @@ bool Variant::can_convert_strict(Variant::Type p_type_from, Variant::Type p_type
 
 			valid_types = valid;
 		} break;
+#endif
 		case ARRAY: {
 			static const Type valid[] = {
 				PACKED_BYTE_ARRAY,
@@ -989,9 +1018,11 @@ bool Variant::is_zero() const {
 		case STRING_NAME: {
 			return *reinterpret_cast<const StringName *>(_data._mem) == StringName();
 		}
+#ifndef FORGE_NATIVE_ONLY
 		case NODE_PATH: {
 			return reinterpret_cast<const NodePath *>(_data._mem)->is_empty();
 		}
+#endif
 		case DICTIONARY: {
 			return reinterpret_cast<const Dictionary *>(_data._mem)->is_empty();
 		}
@@ -1255,9 +1286,11 @@ void Variant::reference(const Variant &p_variant) {
 		case STRING_NAME: {
 			memnew_placement(_data._mem, StringName(*reinterpret_cast<const StringName *>(p_variant._data._mem)));
 		} break;
+#ifndef FORGE_NATIVE_ONLY
 		case NODE_PATH: {
 			memnew_placement(_data._mem, NodePath(*reinterpret_cast<const NodePath *>(p_variant._data._mem)));
 		} break;
+#endif
 		case DICTIONARY: {
 			memnew_placement(_data._mem, Dictionary(*reinterpret_cast<const Dictionary *>(p_variant._data._mem)));
 		} break;
@@ -1439,9 +1472,11 @@ void Variant::_clear_internal() {
 		case STRING_NAME: {
 			reinterpret_cast<StringName *>(_data._mem)->~StringName();
 		} break;
+#ifndef FORGE_NATIVE_ONLY
 		case NODE_PATH: {
 			reinterpret_cast<NodePath *>(_data._mem)->~NodePath();
 		} break;
+#endif
 		case OBJECT: {
 			_get_obj().unref();
 		} break;
@@ -1598,9 +1633,11 @@ String stringify_variant_clean(const Variant &p_variant, int p_recursion_count) 
 		case Variant::STRING_NAME: {
 			s = "&" + s.c_escape().quote();
 		} break;
+#ifndef FORGE_NATIVE_ONLY
 		case Variant::NODE_PATH: {
 			s = "^" + s.c_escape().quote();
 		} break;
+#endif
 		default: {
 		} break;
 	}
@@ -1666,8 +1703,10 @@ String Variant::stringify(int p_recursion_count) const {
 			return String(operator Projection());
 		case STRING_NAME:
 			return operator StringName();
+#ifndef FORGE_NATIVE_ONLY
 		case NODE_PATH:
 			return String(operator NodePath());
+#endif
 		case COLOR:
 			return String(operator Color());
 		case DICTIONARY: {
@@ -2017,6 +2056,7 @@ Variant::operator Color() const {
 	}
 }
 
+#ifndef FORGE_NATIVE_ONLY
 Variant::operator NodePath() const {
 	if (type == NODE_PATH) {
 		return *reinterpret_cast<const NodePath *>(_data._mem);
@@ -2026,6 +2066,7 @@ Variant::operator NodePath() const {
 		return NodePath();
 	}
 }
+#endif
 
 Variant::operator ::RID() const {
 	if (type == RID) {
@@ -2521,11 +2562,13 @@ Variant::Variant(const Color &p_color) :
 	static_assert(sizeof(Color) <= sizeof(_data._mem));
 }
 
+#ifndef FORGE_NATIVE_ONLY
 Variant::Variant(const NodePath &p_node_path) :
 		type(NODE_PATH) {
 	memnew_placement(_data._mem, NodePath(p_node_path));
 	static_assert(sizeof(NodePath) <= sizeof(_data._mem));
 }
+#endif
 
 Variant::Variant(const ::RID &p_rid) :
 		type(RID) {
@@ -2780,9 +2823,11 @@ void Variant::operator=(const Variant &p_variant) {
 		case STRING_NAME: {
 			*reinterpret_cast<StringName *>(_data._mem) = *reinterpret_cast<const StringName *>(p_variant._data._mem);
 		} break;
+#ifndef FORGE_NATIVE_ONLY
 		case NODE_PATH: {
 			*reinterpret_cast<NodePath *>(_data._mem) = *reinterpret_cast<const NodePath *>(p_variant._data._mem);
 		} break;
+#endif
 		case DICTIONARY: {
 			*reinterpret_cast<Dictionary *>(_data._mem) = *reinterpret_cast<const Dictionary *>(p_variant._data._mem);
 		} break;
@@ -2986,9 +3031,11 @@ uint32_t Variant::recursive_hash(int p_recursion_count) const {
 		case STRING_NAME: {
 			return reinterpret_cast<const StringName *>(_data._mem)->hash();
 		} break;
+#ifndef FORGE_NATIVE_ONLY
 		case NODE_PATH: {
 			return reinterpret_cast<const NodePath *>(_data._mem)->hash();
 		} break;
+#endif
 		case DICTIONARY: {
 			return reinterpret_cast<const Dictionary *>(_data._mem)->recursive_hash(p_recursion_count);
 

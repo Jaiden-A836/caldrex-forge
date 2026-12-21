@@ -49,7 +49,9 @@ struct VariantDestruct {};
 
 MAKE_PTRDESTRUCT(String);
 MAKE_PTRDESTRUCT(StringName);
+#ifndef FORGE_NATIVE_ONLY
 MAKE_PTRDESTRUCT(NodePath);
+#endif
 MAKE_PTRDESTRUCT(Callable);
 MAKE_PTRDESTRUCT(Signal);
 MAKE_PTRDESTRUCT(Dictionary);

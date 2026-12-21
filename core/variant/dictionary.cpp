@@ -665,6 +665,9 @@ void Dictionary::set_typed(const ContainerType &p_key_type, const ContainerType 
 }
 
 void Dictionary::set_typed(uint32_t p_key_type, const StringName &p_key_class_name, const Variant &p_key_script, uint32_t p_value_type, const StringName &p_value_class_name, const Variant &p_value_script) {
+#ifdef FORGE_NATIVE_ONLY
+	ERR_FAIL_COND(p_key_type == Variant::NODE_PATH || p_value_type == Variant::NODE_PATH);
+#endif
 	ERR_FAIL_COND_MSG(_p->read_only, "Dictionary is in read-only state.");
 	ERR_FAIL_COND_MSG(_p->variant_map.size() > 0, "Type can only be set when dictionary is empty.");
 	ERR_FAIL_COND_MSG(_p->refcount.get() > 1, "Type can only be set when dictionary has no more than one user.");

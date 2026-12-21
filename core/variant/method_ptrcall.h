@@ -204,8 +204,10 @@ template <>
 struct PtrToArg<Color> : Internal::PtrToArgByReference<Color> {};
 template <>
 struct PtrToArg<StringName> : Internal::PtrToArgDirect<StringName> {};
+#ifndef FORGE_NATIVE_ONLY
 template <>
 struct PtrToArg<NodePath> : Internal::PtrToArgDirect<NodePath> {};
+#endif
 template <>
 struct PtrToArg<RID> : Internal::PtrToArgDirect<RID> {};
 // Object doesn't need this.
