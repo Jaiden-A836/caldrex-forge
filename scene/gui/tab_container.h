@@ -32,7 +32,7 @@
 
 #include "scene/gui/container.h"
 #include "scene/gui/tab_bar.h"
-#include "scene/property_list_helper.h"
+#include "core/object/property_list_helper.h"
 
 class Button;
 class HBoxContainer;

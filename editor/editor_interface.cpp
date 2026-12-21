@@ -65,7 +65,7 @@
 #include "scene/gui/box_container.h"
 #include "scene/gui/control.h"
 #include "scene/main/window.h"
-#include "scene/resources/image_texture.h"
+#include "servers/rendering/resources/image_texture.h"
 #include "scene/resources/packed_scene.h"
 #include "scene/resources/theme.h"
 #include "servers/display/display_server.h"

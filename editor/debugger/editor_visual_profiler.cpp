@@ -40,7 +40,7 @@
 #include "scene/gui/color_rect.h"
 #include "scene/gui/flow_container.h"
 #include "scene/gui/label.h"
-#include "scene/resources/image_texture.h"
+#include "servers/rendering/resources/image_texture.h"
 
 void EditorVisualProfiler::set_hardware_info(const String &p_cpu_name, const String &p_gpu_name) {
 	cpu_name = p_cpu_name;

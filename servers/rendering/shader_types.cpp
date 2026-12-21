@@ -30,10 +30,6 @@
 
 #include "shader_types.h"
 
-#ifdef DEV_ENABLED
-#include "scene/resources/shader.h"
-#endif
-
 const HashMap<StringName, ShaderLanguage::FunctionInfo> &ShaderTypes::get_functions(RSE::ShaderMode p_mode) const {
 	return shader_modes[p_mode].functions;
 }
@@ -551,14 +547,14 @@ ShaderTypes::ShaderTypes() {
 		shader_modes[RSE::SHADER_TEXTURE_BLIT].modes.push_back({ PNAME("blend"), "mix", "add", "sub", "mul", "disabled", "premul_alpha" });
 	}
 
-	// Must be kept in sync with the Shader::Mode enum.
+	// Must be kept in sync with the rendering server shader mode enum.
 	shader_types_list.push_back("spatial");
 	shader_types_list.push_back("canvas_item");
 	shader_types_list.push_back("particles");
 	shader_types_list.push_back("sky");
 	shader_types_list.push_back("fog");
 	shader_types_list.push_back("texture_blit");
-	DEV_ASSERT(shader_types_list.size() == Shader::MODE_MAX);
+	DEV_ASSERT(shader_types_list.size() == RSE::SHADER_MAX);
 
 	for (const String &type : shader_types_list) {
 		shader_types.insert(type);

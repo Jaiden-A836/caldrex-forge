@@ -39,7 +39,7 @@
 #include "scene/main/scene_tree.h"
 #include "scene/main/window.h"
 #include "scene/resources/3d/primitive_meshes.cpp"
-#include "scene/resources/image_texture.h"
+#include "servers/rendering/resources/image_texture.h"
 
 namespace TestGltf {
 Ref<Texture2D> _check_texture(Node *p_node) {

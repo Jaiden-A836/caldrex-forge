@@ -31,7 +31,7 @@
 #include "dpi_texture.h"
 
 #include "core/object/class_db.h"
-#include "scene/resources/bit_map.h"
+#include "servers/rendering/resources/bit_map.h"
 #include "servers/rendering/rendering_server.h"
 #include "servers/text/text_server.h"
 

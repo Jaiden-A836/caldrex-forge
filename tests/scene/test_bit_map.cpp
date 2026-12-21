@@ -32,7 +32,7 @@
 
 TEST_FORCE_LINK(test_bit_map)
 
-#include "scene/resources/bit_map.h"
+#include "servers/rendering/resources/bit_map.h"
 
 namespace TestBitMap {
 

@@ -31,7 +31,7 @@
 #pragma once
 
 #include "scene/resources/curve.h"
-#include "scene/resources/texture.h"
+#include "servers/rendering/resources/texture.h"
 
 class CurveTexture : public Texture2D {
 	GDCLASS(CurveTexture, Texture2D);

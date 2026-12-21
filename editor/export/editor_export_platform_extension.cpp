@@ -31,7 +31,7 @@
 #include "editor_export_platform_extension.h"
 
 #include "core/object/class_db.h"
-#include "scene/resources/image_texture.h"
+#include "servers/rendering/resources/image_texture.h"
 
 void EditorExportPlatformExtension::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_config_error", "error_text"), &EditorExportPlatformExtension::set_config_error);

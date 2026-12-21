@@ -43,7 +43,7 @@
 #include "scene/gui/aspect_ratio_container.h"
 #include "scene/gui/separator.h"
 #include "scene/gui/texture_rect.h"
-#include "scene/resources/texture.h"
+#include "servers/rendering/resources/texture.h"
 
 void BoneMapperButton::fetch_textures() {
 	if (selected) {

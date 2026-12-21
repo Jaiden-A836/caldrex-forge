@@ -37,7 +37,7 @@
 #include "editor/themes/editor_theme_manager.h"
 #include "scene/gui/graph_edit.h"
 #include "scene/resources/dpi_texture.h"
-#include "scene/resources/image_texture.h"
+#include "servers/rendering/resources/image_texture.h"
 #include "scene/resources/style_box_flat.h"
 #include "scene/resources/style_box_line.h"
 

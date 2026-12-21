@@ -35,7 +35,7 @@
 #include "scene/main/node.h"
 #include "scene/resources/animation.h"
 #include "scene/resources/animation_library.h"
-#include "scene/resources/audio/audio_stream_polyphonic.h"
+#include "servers/audio/resources/audio_stream_polyphonic.h"
 
 class AnimatedValuesBackup;
 

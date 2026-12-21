@@ -35,7 +35,7 @@
 #include "core/os/mutex.h"
 #include "core/os/os.h"
 #include "core/os/time.h"
-#include "scene/resources/texture.h"
+#include "servers/rendering/resources/texture.h"
 
 enum DISPATCHERQUEUE_THREAD_APARTMENTTYPE {
 	DQTAT_COM_NONE = 0,

@@ -30,7 +30,7 @@
 
 #pragma once
 
-#include "scene/resources/audio/audio_stream.h"
+#include "servers/audio/resources/audio_stream.h"
 
 #include <thirdparty/misc/qoa.h>
 

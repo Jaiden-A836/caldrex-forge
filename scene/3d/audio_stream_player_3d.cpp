@@ -39,7 +39,7 @@
 #include "scene/3d/velocity_tracker_3d.h"
 #include "scene/audio/audio_stream_player_internal.h"
 #include "scene/main/viewport.h"
-#include "scene/resources/audio/audio_stream.h"
+#include "servers/audio/resources/audio_stream.h"
 #include "servers/audio/audio_server.h"
 
 #ifndef PHYSICS_3D_DISABLED

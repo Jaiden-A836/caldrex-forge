@@ -39,7 +39,7 @@ STATIC_ASSERT_INCOMPLETE_TYPE(class, RenderingServer);
 #include "core/input/input.h"
 #include "core/object/class_db.h"
 #include "core/os/os.h"
-#include "scene/resources/texture.h"
+#include "servers/rendering/resources/texture.h"
 #include "servers/display/accessibility_server.h"
 #include "servers/display/display_server_headless.h"
 #include "servers/display/native_menu.h"

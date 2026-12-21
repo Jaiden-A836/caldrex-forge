@@ -32,7 +32,7 @@
 
 #include "core/templates/list.h"
 #include "scene/main/node.h"
-#include "scene/resources/texture.h"
+#include "servers/rendering/resources/texture.h"
 
 class ConfigFile;
 class EditorPlugin;

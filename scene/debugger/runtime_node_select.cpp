@@ -51,7 +51,7 @@
 #include "servers/rendering/rendering_server.h"
 
 #ifdef TOOLS_ENABLED
-#include "scene/resources/texture.h"
+#include "servers/rendering/resources/texture.h"
 #endif
 
 #ifndef PHYSICS_2D_DISABLED

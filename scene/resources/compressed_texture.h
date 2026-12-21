@@ -30,7 +30,7 @@
 
 #pragma once
 
-#include "scene/resources/texture.h"
+#include "servers/rendering/resources/texture.h"
 #include "servers/rendering/rendering_server_enums.h"
 
 class BitMap;

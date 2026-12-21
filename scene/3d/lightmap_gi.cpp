@@ -44,7 +44,7 @@
 #include "scene/3d/mesh_instance_3d.h"
 #include "scene/resources/camera_attributes.h"
 #include "scene/resources/environment.h"
-#include "scene/resources/image_texture.h"
+#include "servers/rendering/resources/image_texture.h"
 #include "scene/resources/sky.h"
 #include "servers/rendering/rendering_server.h"
 

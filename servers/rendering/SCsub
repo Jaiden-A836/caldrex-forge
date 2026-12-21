@@ -39,3 +39,4 @@ if env["rendering_device"]:
 SConscript("dummy/SCsub")
 SConscript("environment/SCsub")
 SConscript("storage/SCsub")
+env.add_source_files(env.servers_sources, "resources/*.cpp")

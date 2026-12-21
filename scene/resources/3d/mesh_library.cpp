@@ -31,7 +31,7 @@
 #include "mesh_library.h"
 
 #include "core/object/class_db.h"
-#include "scene/resources/texture.h"
+#include "servers/rendering/resources/texture.h"
 #include "servers/rendering/rendering_server.h" // IWYU pragma: keep // Needed to bind RSE enums.
 
 #ifndef PHYSICS_3D_DISABLED

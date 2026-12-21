@@ -30,7 +30,7 @@
 
 #pragma once
 
-#include "scene/resources/texture.h"
+#include "servers/rendering/resources/texture.h"
 #include "servers/camera/camera_server.h"
 
 class CameraTexture : public Texture2D {

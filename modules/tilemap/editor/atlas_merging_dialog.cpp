@@ -38,7 +38,7 @@
 #include "editor/themes/editor_scale.h"
 #include "scene/gui/control.h"
 #include "scene/gui/split_container.h"
-#include "scene/resources/image_texture.h"
+#include "servers/rendering/resources/image_texture.h"
 
 void AtlasMergingDialog::_property_changed(const StringName &p_property, const Variant &p_value, const String &p_field, bool p_changing) {
 	_set(p_property, p_value);

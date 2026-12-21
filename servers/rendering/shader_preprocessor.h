@@ -35,7 +35,7 @@
 #include "core/templates/local_vector.h"
 #include "core/templates/rb_map.h"
 #include "core/templates/rb_set.h"
-#include "scene/resources/shader_include.h"
+#include "servers/rendering/resources/shader_include.h"
 
 #ifdef TOOLS_ENABLED
 #include "core/object/editor_language.h"

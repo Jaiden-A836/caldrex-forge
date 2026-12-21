@@ -35,7 +35,7 @@
 
 #include "core/io/resource_loader.h"
 #include "core/object/class_db.h"
-#include "scene/resources/texture.h"
+#include "servers/rendering/resources/texture.h"
 
 static Ref<ResourceFormatDDS> resource_loader_dds;
 

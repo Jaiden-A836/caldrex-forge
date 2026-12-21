@@ -37,7 +37,7 @@ TEST_FORCE_LINK(test_texture_rect)
 #include "scene/main/scene_tree.h"
 #include "scene/main/window.h"
 #include "scene/resources/atlas_texture.h"
-#include "scene/resources/image_texture.h"
+#include "servers/rendering/resources/image_texture.h"
 
 namespace TestTextureRect {
 

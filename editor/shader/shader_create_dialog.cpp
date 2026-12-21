@@ -44,7 +44,7 @@
 #include "editor/shader/editor_shader_language_plugin.h"
 #include "editor/themes/editor_scale.h"
 #include "scene/main/scene_tree.h"
-#include "scene/resources/shader_include.h"
+#include "servers/rendering/resources/shader_include.h"
 #include "servers/rendering/shader_types.h"
 
 void ShaderCreateDialog::_notification(int p_what) {

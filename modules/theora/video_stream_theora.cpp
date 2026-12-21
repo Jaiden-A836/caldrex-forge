@@ -33,7 +33,7 @@
 #include "core/config/project_settings.h"
 #include "core/io/image.h"
 #include "core/object/class_db.h"
-#include "scene/resources/image_texture.h"
+#include "servers/rendering/resources/image_texture.h"
 
 #include <thirdparty/misc/yuv2rgb.h>
 

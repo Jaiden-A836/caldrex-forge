@@ -33,9 +33,9 @@
 #include "core/io/image_loader.h"
 #include "core/io/resource_loader.h"
 #include "core/object/class_db.h"
-#include "scene/resources/bit_map.h"
-#include "scene/resources/placeholder_textures.h"
 #include "servers/rendering/rendering_server.h"
+#include "servers/rendering/resources/bit_map.h"
+#include "servers/rendering/resources/placeholder_textures.h"
 
 void ImageTexture::reload_from_file() {
 	String path = ResourceLoader::path_remap(get_path());

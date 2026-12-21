@@ -32,7 +32,7 @@
 
 #include "core/io/resource.h"
 #include "core/templates/rb_map.h"
-#include "scene/property_list_helper.h"
+#include "core/object/property_list_helper.h"
 
 // y(x) curve
 class Curve : public Resource {

@@ -31,7 +31,7 @@
 #include "native_menu.h"
 
 #include "core/object/class_db.h"
-#include "scene/resources/texture.h"
+#include "servers/rendering/resources/texture.h"
 
 NativeMenu *NativeMenu::singleton = nullptr;
 

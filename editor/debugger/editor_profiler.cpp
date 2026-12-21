@@ -41,7 +41,7 @@
 #include "scene/gui/color_rect.h"
 #include "scene/gui/flow_container.h"
 #include "scene/gui/label.h"
-#include "scene/resources/image_texture.h"
+#include "servers/rendering/resources/image_texture.h"
 
 void EditorProfiler::_make_metric_ptrs(Metric &m) {
 	for (int i = 0; i < m.categories.size(); i++) {

@@ -32,7 +32,7 @@
 
 #include "core/io/resource.h"
 #include "core/templates/rb_map.h"
-#include "scene/property_list_helper.h"
+#include "core/object/property_list_helper.h"
 #include "scene/resources/mesh.h"
 #include "scene/resources/navigation_mesh.h"
 #include "servers/rendering/rendering_server_enums.h"

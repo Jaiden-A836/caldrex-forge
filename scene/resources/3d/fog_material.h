@@ -31,7 +31,7 @@
 #pragma once
 
 #include "scene/resources/material.h"
-#include "scene/resources/texture.h"
+#include "servers/rendering/resources/texture.h"
 
 class FogMaterial : public Material {
 	GDCLASS(FogMaterial, Material);

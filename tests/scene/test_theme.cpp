@@ -32,7 +32,7 @@
 
 TEST_FORCE_LINK(test_theme)
 
-#include "scene/resources/image_texture.h"
+#include "servers/rendering/resources/image_texture.h"
 #include "scene/resources/style_box_flat.h"
 #include "scene/resources/theme.h"
 #include "tests/test_tools.h"

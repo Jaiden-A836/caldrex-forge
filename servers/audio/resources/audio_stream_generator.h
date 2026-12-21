@@ -31,7 +31,7 @@
 #pragma once
 
 #include "core/templates/ring_buffer.h"
-#include "scene/resources/audio/audio_stream.h"
+#include "servers/audio/resources/audio_stream.h"
 
 class AudioStreamGenerator : public AudioStream {
 	GDCLASS(AudioStreamGenerator, AudioStream);

@@ -48,7 +48,7 @@
 #include "scene/main/timer.h"
 #include "scene/resources/atlas_texture.h"
 #include "scene/resources/text_paragraph.h"
-#include "scene/resources/texture.h"
+#include "servers/rendering/resources/texture.h"
 #include "scene/theme/theme_db.h"
 #include "servers/display/accessibility_server.h"
 #include "servers/display/display_server.h"

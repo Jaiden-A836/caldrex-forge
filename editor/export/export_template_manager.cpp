@@ -58,7 +58,7 @@
 #include "scene/gui/option_button.h"
 #include "scene/gui/split_container.h"
 #include "scene/gui/tree.h"
-#include "scene/resources/texture.h"
+#include "servers/rendering/resources/texture.h"
 #include "servers/display/display_server.h"
 #include "servers/rendering/rendering_server.h"
 

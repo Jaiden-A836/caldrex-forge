@@ -176,7 +176,7 @@
 #include "scene/property_utils.h"
 #include "scene/resources/3d/mesh_library.h"
 #include "scene/resources/dpi_texture.h"
-#include "scene/resources/image_texture.h"
+#include "servers/rendering/resources/image_texture.h"
 #include "scene/resources/packed_scene.h"
 #include "scene/resources/portable_compressed_texture.h"
 #include "scene/theme/theme_db.h"

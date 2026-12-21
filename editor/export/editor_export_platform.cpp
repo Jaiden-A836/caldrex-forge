@@ -62,7 +62,7 @@
 #include "scene/gui/rich_text_label.h"
 #include "scene/main/node.h"
 #include "scene/resources/packed_scene.h"
-#include "scene/resources/texture.h"
+#include "servers/rendering/resources/texture.h"
 
 class EditorExportSaveProxy {
 	HashSet<String> saved_paths;

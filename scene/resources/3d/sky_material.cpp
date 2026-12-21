@@ -34,7 +34,7 @@
 #include "core/config/project_settings.h"
 #include "core/object/class_db.h"
 #include "core/version.h"
-#include "scene/resources/texture.h"
+#include "servers/rendering/resources/texture.h"
 #include "servers/rendering/rendering_server.h"
 
 Mutex ProceduralSkyMaterial::shader_mutex;

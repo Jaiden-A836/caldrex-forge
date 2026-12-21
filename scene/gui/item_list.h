@@ -32,7 +32,7 @@
 
 #include "scene/gui/control.h"
 #include "scene/gui/scroll_bar.h"
-#include "scene/property_list_helper.h"
+#include "core/object/property_list_helper.h"
 #include "scene/resources/text_paragraph.h"
 
 class ItemList : public Control {

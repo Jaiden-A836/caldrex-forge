@@ -54,7 +54,7 @@
 #include "scene/property_utils.h"
 #include "scene/resources/3d/sky_material.h"
 #include "scene/resources/gradient_texture.h"
-#include "scene/resources/image_texture.h"
+#include "servers/rendering/resources/image_texture.h"
 #include "servers/audio/audio_server.h"
 #include "servers/rendering/rendering_server.h"
 

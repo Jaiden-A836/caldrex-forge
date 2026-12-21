@@ -47,7 +47,7 @@
 #include "scene/resources/style_box_flat.h"
 #include "scene/resources/style_box_line.h"
 #include "scene/resources/style_box_texture.h"
-#include "scene/resources/texture.h"
+#include "servers/rendering/resources/texture.h"
 #include "scene/scene_string_names.h"
 #include "servers/display/display_server.h"
 

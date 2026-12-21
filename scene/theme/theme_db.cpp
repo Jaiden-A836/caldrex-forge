@@ -41,7 +41,7 @@
 #include "scene/main/window.h"
 #include "scene/resources/font.h"
 #include "scene/resources/style_box.h"
-#include "scene/resources/texture.h"
+#include "servers/rendering/resources/texture.h"
 #include "scene/theme/default_theme.h"
 #include "servers/rendering/rendering_server.h"
 #include "servers/text/text_server.h"

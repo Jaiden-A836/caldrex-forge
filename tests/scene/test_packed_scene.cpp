@@ -32,8 +32,12 @@
 
 TEST_FORCE_LINK(test_packed_scene)
 
+#include "core/io/resource_loader.h"
+#include "core/io/resource_saver.h"
 #include "core/object/callable_mp.h"
+#include "scene/main/timer.h"
 #include "scene/resources/packed_scene.h"
+#include "tests/test_utils.h"
 
 namespace TestPackedScene {
 
@@ -54,6 +58,26 @@ TEST_CASE("[PackedScene] Pack Scene and Retrieve State") {
 	CHECK(state->get_node_name(0) == "TestScene");
 
 	memdelete(scene);
+}
+
+TEST_CASE("[PackedScene] Binary class inspection includes nested nodes") {
+	Node *root = memnew(Node);
+	Timer *timer = memnew(Timer);
+	root->add_child(timer);
+	timer->set_owner(root);
+
+	Ref<PackedScene> packed = memnew(PackedScene);
+	const Error pack_error = packed->pack(root);
+	memdelete(root);
+	REQUIRE(pack_error == OK);
+
+	const String path = TestUtils::get_temp_path("nested_class_scan.scn");
+	REQUIRE(ResourceSaver::save(packed, path) == OK);
+	HashSet<StringName> classes;
+	ResourceLoader::get_classes_used(path, &classes);
+	CHECK(classes.has("PackedScene"));
+	CHECK(classes.has("Node"));
+	CHECK(classes.has("Timer"));
 }
 
 TEST_CASE("[PackedScene] Signals Preserved when Packing Scene") {

@@ -38,7 +38,7 @@
 #include "core/os/os.h"
 #include "core/profiling/profiling.h"
 #include "core/string/print_string.h"
-#include "scene/resources/bit_map.h"
+#include "servers/rendering/resources/bit_map.h"
 #include "scene/resources/compressed_texture.h"
 #include "servers/rendering/rendering_server.h"
 

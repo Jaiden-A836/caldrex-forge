@@ -52,7 +52,7 @@
 #include "scene/gui/progress_bar.h"
 #include "scene/gui/texture_button.h"
 #include "scene/gui/texture_rect.h"
-#include "scene/resources/image_texture.h"
+#include "servers/rendering/resources/image_texture.h"
 #include "servers/display/accessibility_server.h"
 #include "servers/display/display_server.h"
 

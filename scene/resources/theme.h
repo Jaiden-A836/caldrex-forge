@@ -31,10 +31,10 @@
 #pragma once
 
 #include "core/io/resource.h"
-#include "scene/resources/audio/audio_stream.h"
+#include "servers/audio/resources/audio_stream.h"
 #include "scene/resources/font.h"
 #include "scene/resources/style_box.h"
-#include "scene/resources/texture.h"
+#include "servers/rendering/resources/texture.h"
 
 class Theme : public Resource {
 	GDCLASS(Theme, Resource);

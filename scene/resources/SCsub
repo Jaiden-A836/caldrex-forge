@@ -33,4 +33,3 @@ if not env["disable_2d"]:
     SConscript("2d/SCsub")
 if not env["disable_3d"]:
     SConscript("3d/SCsub")
-SConscript("audio/SCsub")

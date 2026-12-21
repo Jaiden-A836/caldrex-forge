@@ -31,7 +31,7 @@
 #pragma once
 
 #include "scene/resources/style_box.h"
-#include "scene/resources/texture.h"
+#include "servers/rendering/resources/texture.h"
 
 class StyleBoxTexture : public StyleBox {
 	GDCLASS(StyleBoxTexture, StyleBox);

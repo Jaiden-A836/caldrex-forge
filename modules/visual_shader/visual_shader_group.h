@@ -32,7 +32,7 @@
 
 #include "visual_shader.h"
 
-#include "scene/property_list_helper.h"
+#include "core/object/property_list_helper.h"
 
 class VisualShaderGroup : public Resource {
 	GDCLASS(VisualShaderGroup, Resource);

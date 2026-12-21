@@ -30,7 +30,7 @@
 
 #pragma once
 
-#include "scene/resources/texture.h"
+#include "servers/rendering/resources/texture.h"
 
 static const float SPRITE_FRAME_MINIMUM_DURATION = 0.01;
 

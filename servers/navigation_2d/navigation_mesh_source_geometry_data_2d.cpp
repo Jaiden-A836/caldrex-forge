@@ -28,7 +28,7 @@
 /* SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                 */
 /**************************************************************************/
 
-#include "navigation_mesh_source_geometry_data_2d.h"
+#include "../../../servers/navigation_2d/navigation_mesh_source_geometry_data_2d.h"
 
 #include "core/object/class_db.h"
 #include "core/variant/typed_array.h"

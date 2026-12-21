@@ -34,7 +34,7 @@
 #include "core/object/class_db.h"
 #include "editor/editor_string_names.h"
 #include "scene/gui/popup_menu.h"
-#include "scene/resources/texture.h"
+#include "servers/rendering/resources/texture.h"
 
 void EditorContextMenuPlugin::get_options(const OptionsData &p_data) {
 	context_data = p_data;

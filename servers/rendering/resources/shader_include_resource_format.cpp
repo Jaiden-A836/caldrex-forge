@@ -31,7 +31,7 @@
 #include "shader_include_resource_format.h"
 
 #include "core/io/file_access.h"
-#include "scene/resources/shader_include.h"
+#include "servers/rendering/resources/shader_include.h"
 
 // ResourceFormatLoaderShaderInclude
 

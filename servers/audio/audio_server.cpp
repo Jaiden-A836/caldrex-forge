@@ -35,8 +35,8 @@
 #include "core/io/resource_loader.h"
 #include "core/object/class_db.h"
 #include "core/os/os.h"
-#include "scene/resources/audio/audio_stream.h"
-#include "scene/scene_string_names.h"
+#include "core/string/string_name.h"
+#include "servers/audio/resources/audio_stream.h"
 #include "servers/audio/audio_bus_layout.h"
 #include "servers/audio/audio_driver.h"
 #include "servers/audio/audio_frame.h"
@@ -644,7 +644,7 @@ void AudioServer::set_bus_count(int p_count) {
 		buses[i]->bypass = false;
 		buses[i]->volume_db = 0;
 		if (i > 0) {
-			buses[i]->send = SceneStringName(Master);
+			buses[i]->send = SNAME("Master");
 		}
 
 		bus_map[attempt] = buses[i];
@@ -1608,7 +1608,7 @@ void AudioServer::set_bus_layout(const Ref<AudioBusLayout> &p_bus_layout) {
 	for (int i = 0; i < p_bus_layout->buses.size(); i++) {
 		Bus *bus = memnew(Bus);
 		if (i == 0) {
-			bus->name = SceneStringName(Master);
+			bus->name = SNAME("Master");
 		} else {
 			bus->name = p_bus_layout->buses[i].name;
 			bus->send = p_bus_layout->buses[i].send;

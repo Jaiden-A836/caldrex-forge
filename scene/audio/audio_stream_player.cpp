@@ -34,7 +34,7 @@
 #include "core/object/callable_mp.h"
 #include "core/object/class_db.h"
 #include "scene/audio/audio_stream_player_internal.h"
-#include "scene/resources/audio/audio_stream.h"
+#include "servers/audio/resources/audio_stream.h"
 #include "servers/audio/audio_server.h"
 #include "servers/display/accessibility_server.h"
 

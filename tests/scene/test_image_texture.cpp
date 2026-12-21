@@ -33,7 +33,7 @@
 TEST_FORCE_LINK(test_image_texture)
 
 #include "core/io/image.h"
-#include "scene/resources/image_texture.h"
+#include "servers/rendering/resources/image_texture.h"
 #include "tests/test_utils.h"
 
 namespace TestImageTexture {

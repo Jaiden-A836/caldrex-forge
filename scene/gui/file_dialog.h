@@ -31,7 +31,7 @@
 #pragma once
 
 #include "scene/gui/dialogs.h"
-#include "scene/property_list_helper.h"
+#include "core/object/property_list_helper.h"
 
 class DirAccess;
 class FlowContainer;

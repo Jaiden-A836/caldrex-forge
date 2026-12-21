@@ -32,8 +32,8 @@
 
 #include "scene/2d/node_2d.h"
 #include "scene/resources/2d/rectangle_shape_2d.h"
-#include "scene/resources/bit_map.h"
-#include "scene/resources/texture.h"
+#include "servers/rendering/resources/bit_map.h"
+#include "servers/rendering/resources/texture.h"
 
 class TouchScreenButton : public Node2D {
 	GDCLASS(TouchScreenButton, Node2D);

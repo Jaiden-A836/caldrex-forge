@@ -33,7 +33,7 @@
 #include "visual_shader_nodes.h"
 
 #include "core/object/class_db.h"
-#include "scene/resources/image_texture.h"
+#include "servers/rendering/resources/image_texture.h"
 
 // VisualShaderNodeCubemap
 

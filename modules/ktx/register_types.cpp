@@ -34,7 +34,7 @@
 
 #include "core/io/resource_loader.h"
 #include "core/object/class_db.h"
-#include "scene/resources/image_texture.h"
+#include "servers/rendering/resources/image_texture.h"
 
 static Ref<ResourceFormatKTX> resource_loader_ktx;
 

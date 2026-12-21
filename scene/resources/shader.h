@@ -31,7 +31,8 @@
 #pragma once
 
 #include "core/io/resource.h"
-#include "scene/resources/shader_include.h"
+#include "servers/rendering/rendering_server_enums.h"
+#include "servers/rendering/resources/shader_include.h"
 
 class Texture;
 class Texture2D;
@@ -41,15 +42,15 @@ class Shader : public Resource {
 	OBJ_SAVE_TYPE(Shader);
 
 public:
-	// Must be kept in sync with the List<String> of shader types in `servers/rendering/shader_types.cpp`.
+	// Shader resource modes use the rendering server’s canonical values.
 	enum Mode {
-		MODE_SPATIAL,
-		MODE_CANVAS_ITEM,
-		MODE_PARTICLES,
-		MODE_SKY,
-		MODE_FOG,
-		MODE_TEXTURE_BLIT,
-		MODE_MAX
+		MODE_SPATIAL = RSE::SHADER_SPATIAL,
+		MODE_CANVAS_ITEM = RSE::SHADER_CANVAS_ITEM,
+		MODE_PARTICLES = RSE::SHADER_PARTICLES,
+		MODE_SKY = RSE::SHADER_SKY,
+		MODE_FOG = RSE::SHADER_FOG,
+		MODE_TEXTURE_BLIT = RSE::SHADER_TEXTURE_BLIT,
+		MODE_MAX = RSE::SHADER_MAX
 	};
 
 private:

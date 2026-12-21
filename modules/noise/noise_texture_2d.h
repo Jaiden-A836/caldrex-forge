@@ -35,7 +35,7 @@
 #include "core/object/ref_counted.h"
 #include "core/object/worker_thread_pool.h"
 #include "scene/resources/gradient.h"
-#include "scene/resources/texture.h"
+#include "servers/rendering/resources/texture.h"
 
 class NoiseTexture2D : public Texture2D {
 	GDCLASS(NoiseTexture2D, Texture2D);

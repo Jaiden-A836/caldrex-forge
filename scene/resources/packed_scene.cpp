@@ -53,6 +53,15 @@
 #include "scene/3d/node_3d.h"
 #endif // _3D_DISABLED
 
+Node *(*Resource::_get_local_scene_func)() = nullptr;
+
+Node *Resource::get_local_scene() const {
+	if (Object *owner = get_local_owner()) {
+		return Object::cast_to<Node>(owner);
+	}
+	return _get_local_scene_func ? _get_local_scene_func() : nullptr;
+}
+
 #define PACKED_SCENE_VERSION 3
 
 #ifdef TOOLS_ENABLED
@@ -197,7 +206,7 @@ Ref<Resource> SceneState::get_remap_resource(const Ref<Resource> &p_resource, Ha
 	}
 
 	// A copy of the source resource is required to overwrite the previous one.
-	Ref<Resource> local_dupe = p_resource->duplicate_for_local_scene(p_for_scene, remap_cache[p_for_scene]);
+	Ref<Resource> local_dupe = p_resource->duplicate_for_local_owner(p_for_scene, remap_cache[p_for_scene]);
 	remap_cache[p_for_scene][p_resource] = local_dupe;
 	return local_dupe;
 }
@@ -512,7 +521,7 @@ Node *SceneState::_instantiate(GenEditState p_edit_state, LocalVector<DeferredNo
 								value = make_local_resource(value, n, resources_local_to_scenes, node, snames[nprops[j].name], i, ret_nodes, p_edit_state);
 							} else if (p_edit_state == GEN_EDIT_STATE_MAIN && res.is_valid() && res->is_local_to_scene()) {
 								Node *base = (i == 0 || node->is_instance()) ? node : (node->get_owner() ? node->get_owner() : ret_nodes[0]);
-								res->configure_for_local_scene(base, resources_local_to_scenes[base]);
+								res->configure_for_local_owner(base, resources_local_to_scenes[base]);
 								resources_local_to_scenes[base][res] = res;
 							}
 						} else {
@@ -803,13 +812,13 @@ Variant SceneState::make_local_resource(Variant &p_value, const SceneState::Node
 	}
 
 	if (p_edit_state == GEN_EDIT_STATE_MAIN) { // For the main scene, use the resource as is
-		res->configure_for_local_scene(base, p_resources_local_to_scenes[base]);
+		res->configure_for_local_owner(base, p_resources_local_to_scenes[base]);
 		p_resources_local_to_scenes[base][res] = res;
 		return res;
 	}
 
 	// For instances, a copy must be made.
-	Ref<Resource> local_dupe = res->duplicate_for_local_scene(base, p_resources_local_to_scenes[base]);
+	Ref<Resource> local_dupe = res->duplicate_for_local_owner(base, p_resources_local_to_scenes[base]);
 	p_resources_local_to_scenes[base][res] = local_dupe;
 	return local_dupe;
 }

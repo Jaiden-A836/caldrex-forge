@@ -1,5 +1,5 @@
 /**************************************************************************/
-/*  audio_stream_microphone.h                                             */
+/*  audio_stream_polyphonic.compat.inc                                    */
 /**************************************************************************/
 /*                         This file is part of:                          */
 /*                             GODOT ENGINE                               */
@@ -28,53 +28,18 @@
 /* SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                 */
 /**************************************************************************/
 
-#pragma once
+#ifndef DISABLE_DEPRECATED
 
-#include "scene/resources/audio/audio_stream.h"
+#include "audio_stream_polyphonic.h"
 
-class AudioStreamPlaybackMicrophone;
+#include "core/object/class_db.h"
 
-class AudioStreamMicrophone : public AudioStream {
-	GDCLASS(AudioStreamMicrophone, AudioStream);
-	friend class AudioStreamPlaybackMicrophone;
+AudioStreamPlaybackPolyphonic::ID AudioStreamPlaybackPolyphonic::_play_stream_bind_compat_91382(const Ref<AudioStream> &p_stream, float p_from_offset, float p_volume_db, float p_pitch_scale) {
+	return play_stream(p_stream, p_from_offset, p_volume_db, p_pitch_scale, AudioServerEnums::PlaybackType::PLAYBACK_TYPE_DEFAULT, SNAME("Master"));
+}
 
-	HashSet<AudioStreamPlaybackMicrophone *> playbacks;
+void AudioStreamPlaybackPolyphonic::_bind_compatibility_methods() {
+	ClassDB::bind_compatibility_method(D_METHOD("play_stream", "stream", "from_offset", "volume_db", "pitch_scale"), &AudioStreamPlaybackPolyphonic::_play_stream_bind_compat_91382, DEFVAL(0), DEFVAL(0), DEFVAL(1.0));
+}
 
-public:
-	virtual Ref<AudioStreamPlayback> instantiate_playback() override;
-
-	virtual double get_length() const override; //if supported, otherwise return 0
-
-	virtual bool is_monophonic() const override;
-};
-
-class AudioStreamPlaybackMicrophone : public AudioStreamPlaybackResampled {
-	GDCLASS(AudioStreamPlaybackMicrophone, AudioStreamPlaybackResampled);
-	friend class AudioStreamMicrophone;
-
-	bool active = false;
-	unsigned int input_ofs = 0;
-
-	Ref<AudioStreamMicrophone> microphone;
-
-protected:
-	virtual int _mix_internal(AudioFrame *p_buffer, int p_frames) override;
-	virtual float get_stream_sampling_rate() override;
-	virtual double get_playback_position() const override;
-
-public:
-	virtual int mix(AudioFrame *p_buffer, float p_rate_scale, int p_frames) override;
-
-	virtual void start(double p_from_pos = 0.0) override;
-	virtual void stop() override;
-	virtual bool is_playing() const override;
-
-	virtual int get_loop_count() const override; //times it looped
-
-	virtual void seek(double p_time) override;
-
-	virtual void tag_used_streams() override;
-
-	~AudioStreamPlaybackMicrophone();
-	AudioStreamPlaybackMicrophone();
-};
+#endif // DISABLE_DEPRECATED

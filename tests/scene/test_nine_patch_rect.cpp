@@ -35,7 +35,7 @@ TEST_FORCE_LINK(test_nine_patch_rect)
 #include "scene/gui/nine_patch_rect.h"
 #include "scene/main/scene_tree.h"
 #include "scene/main/window.h"
-#include "scene/resources/texture.h"
+#include "servers/rendering/resources/texture.h"
 #include "tests/signal_watcher.h"
 
 namespace TestNinePatchRect {

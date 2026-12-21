@@ -30,7 +30,7 @@
 
 #include "audio_bus_layout.h"
 
-#include "scene/scene_string_names.h"
+#include "core/string/string_name.h"
 #include "servers/audio/audio_effect.h" // IWYU pragma: keep. For Bus::Effect.
 
 bool AudioBusLayout::_set(const StringName &p_name, const Variant &p_value) {
@@ -155,5 +155,5 @@ void AudioBusLayout::_get_property_list(List<PropertyInfo> *p_list) const {
 
 AudioBusLayout::AudioBusLayout() {
 	buses.resize(1);
-	buses.write[0].name = SceneStringName(Master);
+	buses.write[0].name = SNAME("Master");
 }

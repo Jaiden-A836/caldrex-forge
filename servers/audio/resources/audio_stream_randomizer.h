@@ -30,8 +30,8 @@
 
 #pragma once
 
-#include "scene/property_list_helper.h"
-#include "scene/resources/audio/audio_stream.h"
+#include "core/object/property_list_helper.h"
+#include "servers/audio/resources/audio_stream.h"
 
 class AudioStreamPlaybackRandomizer;
 

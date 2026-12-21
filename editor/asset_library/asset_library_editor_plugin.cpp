@@ -52,7 +52,7 @@
 #include "scene/gui/menu_button.h"
 #include "scene/gui/separator.h"
 #include "scene/main/scene_tree.h"
-#include "scene/resources/image_texture.h"
+#include "servers/rendering/resources/image_texture.h"
 #include "scene/resources/style_box_flat.h"
 
 static inline void setup_http_request(HTTPRequest *request) {

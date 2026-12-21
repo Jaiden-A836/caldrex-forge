@@ -48,7 +48,7 @@
 #include "editor/themes/editor_scale.h"
 #include "scene/gui/control.h"
 #include "scene/main/scene_tree.h"
-#include "scene/resources/image_texture.h"
+#include "servers/rendering/resources/image_texture.h"
 #include "servers/rendering/rendering_server.h"
 
 TilesEditorUtils *TilesEditorUtils::singleton = nullptr;

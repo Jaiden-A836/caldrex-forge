@@ -35,7 +35,7 @@
 #include "scene/gui/spin_box.h"
 #include "scene/resources/material.h"
 #include "scene/resources/shader.h"
-#include "scene/resources/texture.h"
+#include "servers/rendering/resources/texture.h"
 
 class Button;
 class ColorChannelSelector;

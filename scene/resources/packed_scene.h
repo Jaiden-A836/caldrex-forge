@@ -266,6 +266,7 @@ protected:
 	virtual void reset_state() override;
 
 public:
+	bool supports_script_class_metadata() const override { return false; }
 	enum GenEditState {
 		GEN_EDIT_STATE_DISABLED,
 		GEN_EDIT_STATE_INSTANCE,
